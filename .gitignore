@@ -3,3 +3,7 @@
 
 # draw.io backup files
 .$*.bkp
+
+# Feasibility test environment and build output
+feasibility/.venv/
+feasibility/build/

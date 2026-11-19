@@ -20,7 +20,7 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 |---|---|---|---|---|
 | 1 | Create progress overview | ✅ | PROGRESS.md | |
 | 2 | Review idea and sketch | ✅ | [IDEA_REVIEW.md](IDEA_REVIEW.md) | Decisions in section 6 |
-| 2a | Pyodide feasibility test | 🔄 | | panelini and GraphDetailTool in Pyodide |
+| 2a | Pyodide feasibility test | ✅ | [feasibility/RESULTS.md](feasibility/RESULTS.md) | Core works online. Offline bundle and colored markers not yet tested |
 | 3 | Revise idea (by author) | ⬜ | idea.md, Idea.png | |
 | 4 | Write spec | ⬜ | SPEC.md | |
 | 5 | Write requirements and software components | ⬜ | REQUIREMENTS.md | |
