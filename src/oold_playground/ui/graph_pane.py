@@ -18,6 +18,10 @@ OPTIONS = {
     "manipulation": {"enabled": False},
     "nodes": {"shape": "box", "margin": 10},
     "edges": {"font": {"size": 12, "align": "top"}, "smooth": True},
+    "physics": {
+        "barnesHut": {"springLength": 180},
+        "stabilization": {"enabled": True, "iterations": 200, "fit": True},
+    },
 }
 NAME_KEY = "schema:name"
 
@@ -102,9 +106,7 @@ class GraphPane:
         self.source_select.param.watch(self._source_changed, "value")
         self._source_nodes: dict[str, dict] = {}
         self._target_nodes: dict[str, dict] = {}
-        self.side_panel = pn.Column(
-            self.summary,
-            self.message,
+        self.forms = pn.Row(
             pn.Card(self.detail, title="Node details", sizing_mode="stretch_width", margin=(5, 5)),
             pn.Card(
                 self.source_select,
@@ -115,10 +117,12 @@ class GraphPane:
                 sizing_mode="stretch_width",
                 margin=(5, 5),
             ),
-            width=320,
+            sizing_mode="stretch_width",
             margin=0,
         )
-        self.view = pn.Row(self.network, self.side_panel, sizing_mode="stretch_width", margin=0)
+        self.view = pn.Column(
+            self.summary, self.message, self.network, self.forms, sizing_mode="stretch_width", margin=0
+        )
 
     # events from the graph
 

@@ -25,7 +25,10 @@ class SnippetCard:
         self.button = pn.widgets.Button(name="Copy & insert", button_type="primary", width=140)
         self.button.on_click(lambda event: on_insert(snippet_id))
         header = pn.pane.HTML(
-            f"{badge_html(snippet['step'])} <b>{TITLES[snippet_id]}</b>", margin=0, sizing_mode="stretch_width"
+            f'<div style="text-align:left;color:{text_color(snippet["color"])}">'
+            f"{badge_html(snippet['step'])} <b>{TITLES[snippet_id]}</b></div>",
+            margin=0,
+            sizing_mode="stretch_width",
         )
         self.card = pn.Card(
             pn.pane.Markdown(f"```yaml\n{text}```", margin=(0, 10)),
