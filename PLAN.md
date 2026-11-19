@@ -37,6 +37,13 @@ that must be complete first.
 - Check: RESULTS.md lists each action with its event and payload, and answers questions 2 to 4
   with evidence from the browser console.
 - If an action produces no usable event: stop and report. The spec (§9.4) then needs a change.
+- Fallbacks for questions 2 to 4:
+  - Question 2: if Python cannot reset the graph without a conflict, stop and report, as for a
+    missing event. A visible flicker alone is accepted (see section 5).
+  - Question 3: if a node cannot be made read-only, `graph_model` rejects every edit of a schema
+    node with the same reject mechanism as in question 2.
+  - Question 4: option A (select widget before "Add Edge") is the default. Option B only if Task 0
+    shows that it works.
 
 ### Task 1: Project structure
 
@@ -109,13 +116,20 @@ that must be complete first.
 
 ### Task 8: `core/graph_model.py`
 
-- Depends on: Tasks 0, 6, 7
+- Depends on: Tasks 0, 4, 6, 7
 - Content: `build(state) -> (nodes, edges)` (F-40 to F-42). `apply_graph_edit(state, edit)` for
-  the edit types found in Task 0 (F-43 to F-45).
+  the edit types found in Task 0 (F-43 to F-45). Uses `validate` from Task 4 for the reject rule.
 - Check: unit tests:
   - Initial state: 1 node, 0 edges.
   - After steps 1 to 4: 4 nodes, 2 `HasSchema` edges, 1 `schema:worksFor` edge.
+  - After steps 1 to 4 and two Person examples: each example node has a `schema:worksFor` edge to
+    ACME (AC 9).
   - A property that the context does not map produces no edge.
+  - Rename of the Alice node changes `name` in the Person instance (AC 10).
+  - A value change in node details changes that property in the document.
+  - Adding a `schema:worksFor` edge sets `works_for` in the source document. Deleting it removes
+    `works_for` (AC 11).
+  - Deleting an example node removes its document.
   - An edit of a schema node is rejected (F-45).
   - An edit that makes a document invalid is rejected and returns the reason (F-44).
 
@@ -125,9 +139,15 @@ that must be complete first.
 - Content: one function per action: `insert_schema_reference`, `insert_snippet`,
   `add_second_node`, `link_both`, `add_example`, `edit_text`, `switch_format`, `graph_edit`. Each
   returns a new state. `switch_format` removes the color blocks of that editor (F-21).
+  `edit_text(state, doc_id, text, decorations)` takes the color blocks that the browser sends
+  back. The patched Monaco JavaScript removes touched blocks and moves the others (F-22, F-23,
+  verified in feasibility/RESULTS.md Test 2). Python stores the result and does not recompute it.
+- Rule for the controller: if the new state equals the old state (for example a repeated step
+  button, F-15), the controller does not push to the history and does not render.
 - Check: unit tests for each action and for the full sequence of steps 1 to 4. A test performs
   steps 1 to 4 with a `History` and undoes them in reverse order back to `initial_state()` (F-31,
-  logic part of AC 13).
+  logic part of AC 13). A test repeats step 1 and asserts that the history length stays the same.
+  A test calls `edit_text` with changed decorations and asserts that the state contains them.
 
 ### Task 10: UI cards
 
@@ -135,8 +155,12 @@ that must be complete first.
 - Files: `ui/editor_card.py`, `ui/snippet_card.py`
 - Content: as in REQUIREMENTS.md §3.3. The editor card renders `text`, `decorations`, format and
   validation result from the state. It reports keyboard edits and switch clicks as callbacks.
+  Rendering sets `value` and `decorations` only when they differ from the current editor values.
+  The patched JavaScript also skips `setValue` for an unchanged text, so the cursor does not move
+  while the visitor types.
 - Check: unit tests with Panel under CPython: rendering a state sets the editor value and
-  decorations, and a simulated value change calls the callback once.
+  decorations, and a simulated value change calls the callback once. Rendering the state that
+  results from that edit calls the callback zero more times (one edit gives one history entry).
 
 ### Task 11: `ui/graph_pane.py`
 
@@ -161,10 +185,10 @@ that must be complete first.
 - Files: `build/build.py`, `build/bundle_offline.py` (extended)
 - Content: `build.py` builds the widget wheel, runs `panel convert --to pyodide-worker` with the
   app, the `oold-playground` wheel and the widget wheel, and writes `dist/`. Option `--offline`
-  runs `bundle_offline.py`. The bundle script records the requested files during a test run and
-  copies only those (open point 4). If this proves unreliable, it keeps the full copy.
+  runs `bundle_offline.py` with the full copy of the vendor folders. Trimming happens in Task 14.
 - Check: `uv run python build/build.py --offline` produces `dist/index.html`, `dist/app.html` and
-  `dist/sw.js`. The size of `dist/` is reported.
+  `dist/sw.js`. The size of `dist/` is reported. The page loads when `dist/` is served under a
+  sub-path (for example `http://localhost:<port>/demoday-playground/`), as on GitHub Pages.
 
 ### Task 14: E2E tests
 
@@ -173,8 +197,15 @@ that must be complete first.
   blocking), `tests/e2e/test_ac_*.py`
 - Content: one test per acceptance criterion AC 1 to AC 14, plus tests for F-44 and F-45, plus
   timing for N-05 and N-06. AC 14 runs the tests of AC 1 to 6 with all requests to hosts other
-  than `localhost` blocked.
-- Check: `uv run pytest tests/e2e` passes.
+  than `localhost` blocked. The fixture serves `dist/` under a sub-path, as on GitHub Pages.
+- These tests are also the check that `pyld`, `jsonschema` and `core/` behave under Pyodide as in
+  the CPython unit tests: AC 2 to 6 run that code in the built page.
+- Bundle trimming (open point 4), after the full suite passes:
+  1. Run the full suite once on the full bundle and record every file the server delivers from
+     `vendor/`.
+  2. `bundle_offline.py --keep-list <file>` copies only those files.
+  3. Rebuild and run the full suite again, including AC 14. If it fails, keep the full copy.
+- Check: `uv run pytest tests/e2e` passes on the final bundle.
 
 ### Task 15: GitHub Pages
 
