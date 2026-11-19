@@ -281,13 +281,16 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 
 The graph and the documents update each other in both directions.
 
-| Action in the graph | Effect on the document |
-|---|---|
-| Change a value in the node details | The property in the instance document changes |
-| Rename a node | The property mapped to `schema:name` changes |
-| Add an edge between two entity nodes | The visitor selects a property from the context mappings with IRI values. The value is added to the source document. |
-| Delete an edge | The property is removed from the source document |
-| Delete an example entity node | The example document is removed |
+The graph has no drawing mode. Graph edits use a detail form, a right-click menu and an
+"Add link" form (decided after the spike, see feasibility/RESULTS.md Test 4).
+
+| Action in the graph | Control | Effect on the document |
+|---|---|---|
+| Change a value in the node details | Detail form after a click on a node | The property in the instance document changes |
+| Rename a node | `name` field in the detail form | The property mapped to `schema:name` changes |
+| Add a link between two entity nodes | "Add link" form: source, property (context mappings with `@id` values), target | The value is added to the source document |
+| Delete a link | Right-click on the edge, "Delete link" | The property is removed from the source document |
+| Delete an example entity node | Right-click on the node, "Delete" | The example document is removed |
 
 - The playground rejects a graph action that would make a document invalid against its schema. The
   graph returns to the previous state and shows the reason.
