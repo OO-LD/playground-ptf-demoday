@@ -37,5 +37,6 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-19 | Part 2 (interoperability) postponed | Focus on demo day scope |
 | 2026-11-19 | Bundle Pyodide locally for the first iteration | Offline local deployment first |
 | 2026-11-19 | Graph and documents synchronize in both directions | Author annotation |
+| 2026-11-19 | Graph shows HasSchema edges besides context-mapped properties | Author confirmation |
 | 2026-11-19 | Patch panelini MonacoEditor for colored blocks, as subclass in own package | Author approved a small patch |
 | 2026-11-19 | Serve CDN files offline through a service worker | Panel creates CDN URLs in 41 modules |

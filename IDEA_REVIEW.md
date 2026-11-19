@@ -130,9 +130,8 @@ The author answered the review. These decisions apply to the spec.
 
 ### Still open
 
-- The `HasSchema` edge in the sketch connects an instance to its schema. Decision 2 lists only
-  context-mapped properties as edges. The spec assumes that `HasSchema` edges are also shown,
-  because the sketch shows them and step 1 depends on them. The author should confirm this.
+- Decided 2026-11-19: the graph shows `HasSchema` edges from each instance to its schema, in
+  addition to the properties mapped in the JSON-LD context.
 - Decided 2026-11-19: synchronization is bidirectional. Edits in the GraphDetailTool update the
   documents, and edits in the documents update the graph.
 - Decided 2026-11-19: a small patch to the panelini `MonacoEditor` component is acceptable, to
