@@ -73,7 +73,8 @@ Common elements:
 - Each editor has a validation line below it (section 7.3).
 - Each editor has a switch between YAML and JSON (section 7.1).
 - Each step control shows its step number next to it.
-- A "Reset" button restores the initial state. (Assumption, see section 12.)
+- A "Reset" button restores the initial state (section 7.5).
+- An "Undo" button reverses the last change (section 7.5).
 
 ## 5. Initial state
 
@@ -84,7 +85,8 @@ Common elements:
 | Snippets (steps 2 and 3) | Visible, collapsed, each with its step number |
 | Organisation editors | Hidden |
 | Graph | Shows one node: the Person instance |
-| "Add more ..." buttons | Visible, disabled until step 4 is done (Assumption, see section 12) |
+| "Add more ..." buttons | Visible, disabled until step 4 is done |
+| "Undo" button | Visible, disabled (no history) |
 
 ## 6. Steps
 
@@ -130,8 +132,7 @@ Repeating a step does not insert a duplicate (section 7.4).
 - The graph adds the edge `schema:worksFor` from the Person node to the Organisation node.
 
 The inserted parts are color blocks in the colors of their building blocks: blue for the
-reference value, red for the context mapping, green for the schema property. (Assumption, see
-section 12.)
+reference value, red for the context mapping, green for the schema property.
 
 ### 6.5 Additional example entities
 
@@ -163,7 +164,6 @@ section 12.)
 - The switch works only when the document is syntactically valid. Otherwise the switch is
   disabled and the validation line shows the syntax error.
 - Switching the format removes the color blocks of that editor, because the line positions change.
-  (Assumption, see section 12.)
 
 ### 7.2 Keyboard editing
 
@@ -192,6 +192,31 @@ the property path in the document. The validation line shows the first error.
   gives the reason.
 - If the content already exists in the document, the button does nothing.
 - After insertion, the inserted lines become a color block.
+
+### 7.5 Undo and Reset
+
+The playground state consists of all documents, their color blocks, the visible editors, the
+completed steps, and the added example entities.
+
+**Undo**
+
+- The playground stores a copy of the state before each change. A change is one of:
+  - a step button or a "Copy & insert" button,
+  - an "Add more ..." button,
+  - a graph action (section 9.4),
+  - a YAML/JSON switch,
+  - a keyboard edit. Typed text counts as one change when the editor sends it to Python, that is
+    after a short pause in typing.
+- "Undo" restores the state before the last change, including the color blocks and the visible
+  editors. The graph follows the restored documents.
+- Repeated clicks undo further changes, up to 50 changes back.
+- "Undo" is disabled when the history is empty.
+- There is no "Redo".
+- Monaco's own Ctrl+Z inside an editor keeps working. It only affects the text of that editor.
+
+**Reset**
+
+- "Reset" restores the initial state (section 5) and clears the undo history.
 
 ## 8. Example data
 
@@ -265,8 +290,8 @@ The graph and the documents update each other in both directions.
 | Delete an example entity node | The example document is removed |
 
 - The playground rejects a graph action that would make a document invalid against its schema. The
-  graph returns to the previous state and shows the reason. (Assumption, see section 12.)
-- Schema nodes and `HasSchema` edges cannot be edited in the graph. (Assumption, see section 12.)
+  graph returns to the previous state and shows the reason.
+- Schema nodes and `HasSchema` edges cannot be edited in the graph.
 - Graph changes to the editor documents do not create color blocks.
 
 ## 10. Technical base
@@ -318,20 +343,22 @@ Each criterion names a check that can fail.
     Changing `name` in an editor changes the node label.
 11. Deleting the `schema:worksFor` edge in the graph removes `works_for` from the Person instance.
 12. The YAML/JSON switch shows the same document in JSON and back in YAML without data loss.
-13. With all requests to hosts other than `localhost` blocked, the bundled page loads and passes
+13. After steps 1 to 4, each click on "Undo" reverses one step in reverse order, including color
+    blocks, visible editors and graph. After the last undo the page matches the initial state and
+    "Undo" is disabled. "Reset" after any sequence restores the initial state and disables "Undo".
+14. With all requests to hosts other than `localhost` blocked, the bundled page loads and passes
     criteria 1 to 6.
-14. The same build runs on GitHub Pages.
+15. The same build runs on GitHub Pages.
 
-## 12. Assumptions to confirm
+## 12. Decisions on assumptions
 
-These points are not in the idea documents. The spec uses the stated assumption until the author
-decides otherwise.
+The author confirmed these points on 2026-11-19. They are part of the spec above.
 
-1. A "Reset" button restores the initial state. Useful between visitors.
-2. The "Add more ..." buttons stay disabled until step 4 is done, because the examples need the
-   Organisation.
-3. The parts that "Link both" inserts are colored by their building block (blue, red, green).
+1. A "Reset" button restores the initial state.
+2. The "Add more ..." buttons stay disabled until step 4 is done.
+3. The parts that "Link both" inserts are colored by their building block.
 4. The YAML/JSON switch removes the color blocks of that editor.
-5. The graph rejects actions that make a document invalid, instead of accepting the invalid state.
+5. The graph rejects actions that make a document invalid. In addition, an "Undo" button reverses
+   mistakes (section 7.5).
 6. Schema nodes and `HasSchema` edges cannot be edited in the graph.
 7. The validation line shows only the first error.
