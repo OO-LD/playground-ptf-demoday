@@ -25,3 +25,5 @@ __pycache__/
 
 # E2E screenshots
 /tests/e2e/smoke_screens/
+/build/bundle_cache/
+/build/.probe/
