@@ -1,0 +1,255 @@
+"""Graph pane: the panelini VisNetwork component with a playground-owned side panel.
+
+The side panel has a detail form for the clicked node, an "Add link" form and a message line.
+Every graph action is reported as a list of graph edits (see core/graph_model.py) to
+`on_edits(edits)`. The controller applies them and renders the new state, so this class never
+changes the graph itself except through `render(state)`.
+"""
+
+import panel as pn
+from panelini.panels.visnetwork import VisNetwork
+
+from ..core import documents, graph_model
+from ..core.state import PlaygroundState
+from .style import text_color
+
+GRAPH_HEIGHT = 600
+OPTIONS = {
+    "manipulation": {"enabled": False},
+    "nodes": {"shape": "box", "margin": 10},
+    "edges": {"font": {"size": 12, "align": "top"}, "smooth": True},
+}
+NAME_KEY = "schema:name"
+
+
+def vis_node(node: dict) -> dict:
+    return {**node, "font": {"color": text_color(node["color"])}}
+
+
+def link_properties(state: PlaygroundState, doc_id: str) -> list[str]:
+    """Keys of the document's context that can hold a link (`@type: @id`)."""
+    try:
+        doc = documents.parse(state.text(doc_id), state.fmt(doc_id))
+    except documents.DocumentError:
+        return []
+    context = graph_model.context_of(state, doc)
+    return [key for key in context if graph_model.is_link_term(context, key)]
+
+
+def detail_key(state: PlaygroundState, doc_id: str, compact: str) -> str | None:
+    """Document key whose context term has the compact IRI (for example schema:email)."""
+    try:
+        doc = documents.parse(state.text(doc_id), state.fmt(doc_id))
+    except documents.DocumentError:
+        return None
+    context = graph_model.context_of(state, doc)
+    for key in doc:
+        iri = graph_model.term_iri(context, key)
+        if iri and not iri.startswith("@") and graph_model.compact_iri(context, iri) == compact:
+            return key
+    return None
+
+
+def convert_like(original, text: str):
+    """Text from a form field as the type of the original value, or the text when it does not fit."""
+    try:
+        if isinstance(original, bool):
+            return {"true": True, "false": False}[text.strip().lower()]
+        if isinstance(original, int):
+            return int(text)
+        if isinstance(original, float):
+            return float(text)
+    except (KeyError, ValueError):
+        pass
+    return text
+
+
+def _unique_labels(nodes: list[dict]) -> dict[str, object]:
+    """Select options label -> node. Duplicate labels get the document id appended."""
+    labels = [n["label"] for n in nodes]
+    return {
+        (n["label"] if labels.count(n["label"]) == 1 else f"{n['label']} ({n['doc_id']})"): n for n in nodes
+    }
+
+
+class GraphPane:
+    def __init__(self, on_edits):
+        self._on_edits = on_edits
+        self._state: PlaygroundState | None = None
+        self._nodes: list[dict] = []
+        self._edges: list[dict] = []
+        self._selected: str | None = None
+        self._detail_signature = None
+        self._fields: dict[str, tuple[pn.widgets.TextInput, object]] = {}
+
+        self.network = VisNetwork(
+            nodes=[],
+            edges=[],
+            options=OPTIONS,
+            network_event_callback=self.on_network_event,
+            context_menu_callback=self.on_context_menu,
+            height=GRAPH_HEIGHT,
+            sizing_mode="stretch_width",
+        )
+        self.summary = pn.pane.Markdown("Graph: 0 nodes, 0 edges", margin=(0, 10))
+        self.message = pn.pane.Markdown("", margin=(0, 10))
+        self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
+        self.source_select = pn.widgets.Select(name="Source", options=[], sizing_mode="stretch_width")
+        self.property_select = pn.widgets.Select(name="Property", options=[], sizing_mode="stretch_width")
+        self.target_select = pn.widgets.Select(name="Target", options=[], sizing_mode="stretch_width")
+        self.add_button = pn.widgets.Button(name="Add link", button_type="primary", disabled=True)
+        self.add_button.on_click(self._add_link_clicked)
+        self.source_select.param.watch(self._source_changed, "value")
+        self._source_nodes: dict[str, dict] = {}
+        self._target_nodes: dict[str, dict] = {}
+        self.side_panel = pn.Column(
+            self.summary,
+            self.message,
+            pn.Card(self.detail, title="Node details", sizing_mode="stretch_width", margin=(5, 5)),
+            pn.Card(
+                self.source_select,
+                self.property_select,
+                self.target_select,
+                self.add_button,
+                title="Add link",
+                sizing_mode="stretch_width",
+                margin=(5, 5),
+            ),
+            width=320,
+            margin=0,
+        )
+        self.view = pn.Row(self.network, self.side_panel, sizing_mode="stretch_width", margin=0)
+
+    # events from the graph
+
+    def on_network_event(self, name: str, params: dict) -> None:
+        if name != "click":
+            return
+        nodes = params.get("nodes") or []
+        self._selected = nodes[0] if nodes else None
+        if self._state is not None:
+            self._render_detail(self._state)
+
+    def on_context_menu(self, element_type: str, element_id: str, action_id: str) -> None:
+        if action_id != "delete":
+            return
+        if element_type == "node":
+            node = next((n for n in self._nodes if n["id"] == element_id), None)
+            if node is not None and node["kind"] == "example":
+                self._on_edits([{"type": "delete_example", "doc_id": node["doc_id"]}])
+        elif element_type == "edge":
+            edge = next((e for e in self._edges if e["id"] == element_id), None)
+            source = next((n for n in self._nodes if edge and n["id"] == edge["from"]), None)
+            if edge is not None and edge.get("kind") == "property" and source is not None:
+                self._on_edits(
+                    [{"type": "delete_link", "source_doc_id": source["doc_id"], "property_key": edge["property"]}]
+                )
+
+    # forms
+
+    def _apply_clicked(self, event=None) -> None:
+        state, node = self._state, self._selected_node()
+        if state is None or node is None:
+            return
+        edits = []
+        for compact, (field, original) in self._fields.items():
+            if field.value == str(original):
+                continue
+            if compact == NAME_KEY:
+                edits.append({"type": "rename", "doc_id": node["doc_id"], "name": field.value})
+                continue
+            key = detail_key(state, node["doc_id"], compact)
+            if key is not None:
+                edits.append(
+                    {
+                        "type": "set_value",
+                        "doc_id": node["doc_id"],
+                        "key": key,
+                        "value": convert_like(original, field.value),
+                    }
+                )
+        if edits:
+            self._on_edits(edits)
+
+    def _add_link_clicked(self, event=None) -> None:
+        source = self._source_nodes.get(self.source_select.value)
+        target = self._target_nodes.get(self.target_select.value)
+        key = self.property_select.value
+        if source is None or target is None or not key:
+            return
+        self._on_edits(
+            [{"type": "add_link", "source_doc_id": source["doc_id"], "property_key": key, "target_iri": target["id"]}]
+        )
+
+    def _source_changed(self, event=None) -> None:
+        if self._state is not None:
+            self._update_property_options(self._state)
+
+    def _update_property_options(self, state: PlaygroundState) -> None:
+        source = self._source_nodes.get(self.source_select.value)
+        keys = link_properties(state, source["doc_id"]) if source else []
+        if list(self.property_select.options) != keys:
+            self.property_select.options = keys
+        if keys and self.property_select.value not in keys:
+            self.property_select.value = keys[0]
+        self.add_button.disabled = not (source and keys and self._target_nodes)
+
+    def _selected_node(self) -> dict | None:
+        return next((n for n in self._nodes if n["id"] == self._selected), None)
+
+    # rendering
+
+    def _render_detail(self, state: PlaygroundState) -> None:
+        node = self._selected_node()
+        if node is None:
+            self._selected = None
+        signature = (node["id"], node["label"], tuple(node["details"].items())) if node else None
+        if signature == self._detail_signature:
+            return
+        self._detail_signature = signature
+        self._fields = {}
+        if node is None:
+            self.detail[:] = [pn.pane.Markdown("Click a node to show its details.", margin=(0, 10))]
+            return
+        if node["kind"] == "schema":
+            body = [
+                pn.pane.Markdown(f"**{node['label']}** (schema, read-only)", margin=(0, 10)),
+                pn.pane.Markdown("Schema nodes cannot be edited in the graph.", margin=(0, 10)),
+            ]
+            self.detail[:] = body
+            return
+        body = [pn.pane.Markdown(f"**{node['label']}** ({node['kind']})", margin=(0, 10))]
+        for compact, value in node["details"].items():
+            title = "name" if compact == NAME_KEY else compact
+            field = pn.widgets.TextInput(name=title, value=str(value), sizing_mode="stretch_width")
+            self._fields[compact] = (field, value)
+            body.append(field)
+        apply_button = pn.widgets.Button(name="Apply", button_type="primary")
+        apply_button.on_click(self._apply_clicked)
+        body.append(apply_button)
+        self.detail[:] = body
+
+    def render(self, state: PlaygroundState) -> None:
+        self._state = state
+        nodes, edges = graph_model.build(state)
+        self._nodes, self._edges = nodes, edges
+        vis_nodes = [vis_node(n) for n in nodes]
+        if self.network.nodes != vis_nodes:
+            self.network.nodes = vis_nodes
+        if self.network.edges != edges:
+            self.network.edges = edges
+        self.summary.object = f"Graph: {len(nodes)} nodes, {len(edges)} edges"
+        self.message.object = f"⚠️ {state.graph_message}" if state.graph_message else ""
+        self._render_detail(state)
+
+        entities = [n for n in nodes if n["kind"] in graph_model.ROOT_NODE_KINDS]
+        self._source_nodes = _unique_labels(entities)
+        self._target_nodes = _unique_labels(entities)
+        if list(self.source_select.options) != list(self._source_nodes):
+            self.source_select.options = list(self._source_nodes)
+        if list(self.target_select.options) != list(self._target_nodes):
+            self.target_select.options = list(self._target_nodes)
+        for select in (self.source_select, self.target_select):
+            if select.value not in select.options and select.options:
+                select.value = select.options[0]
+        self._update_property_options(state)
