@@ -12,3 +12,13 @@ feasibility/monaco_patch/node_modules/
 feasibility/monaco_patch/dist/
 feasibility/widgets/src/playground_widgets/*.mjs
 feasibility/spike/
+
+# Build output and environments
+/.venv/
+/dist/
+/wheels/
+/monaco_patch/node_modules/
+/monaco_patch/dist/
+/widgets/src/playground_widgets/*.mjs
+__pycache__/
+.pytest_cache/
