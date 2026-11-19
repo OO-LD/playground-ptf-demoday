@@ -1,0 +1,137 @@
+"""Task 12: the controller connects the widgets to the core actions."""
+
+import pytest
+
+from oold_playground import data
+from oold_playground.controller import Controller
+from oold_playground.core.state import initial_state
+
+
+@pytest.fixture
+def app():
+    return Controller()
+
+
+def press(button):
+    button.clicks += 1
+
+
+def run_steps(app):
+    press(app.page.schema_reference)
+    press(app.snippet_cards["context"].button)
+    press(app.snippet_cards["json_schema"].button)
+    press(app.page.second_node)
+    press(app.page.link_both)
+
+
+def test_initial_render(app):
+    assert app.state == initial_state()
+    assert app.page.undo.disabled is True
+    assert app.page.link_both.disabled is True
+    assert app.page.add_person.disabled and app.page.add_organisation.disabled
+    assert app.page.organisation_column.visible is False
+    assert app.graph.summary.object == "Graph: 1 nodes, 0 edges"
+    assert app.editor_cards["person_instance"].editor.value == initial_state().text("person_instance")
+
+
+def test_steps_and_undo_back_to_initial(app):
+    run_steps(app)
+    assert app.graph.summary.object == "Graph: 4 nodes, 3 edges"
+    assert app.page.organisation_column.visible is True
+    assert app.page.link_both.disabled is False and not app.page.add_person.disabled
+    for _ in range(5):
+        press(app.page.undo)
+    assert app.state == initial_state()
+    assert app.page.undo.disabled is True
+    assert app.editor_cards["person_schema"].editor.value == initial_state().text("person_schema")
+    assert app.graph.summary.object == "Graph: 1 nodes, 0 edges"
+
+
+def test_repeated_step_adds_no_history(app):
+    press(app.page.schema_reference)
+    length = len(app.history)
+    press(app.page.schema_reference)
+    assert len(app.history) == length == 1
+
+
+def test_reset_restores_initial_state_and_clears_history(app):
+    run_steps(app)
+    press(app.page.reset)
+    assert app.state == initial_state() and len(app.history) == 0
+    assert app.page.undo.disabled is True
+
+
+def test_typing_is_one_history_entry_and_render_echoes_nothing(app):
+    editor = app.editor_cards["person_instance"].editor
+    editor.param.update(value="id: https://example.org/person/x\nname: Bob\n", decorations=[])
+    assert len(app.history) == 1
+    assert app.state.text("person_instance").startswith("id: https://example.org/person/x")
+    assert app.graph.summary.object.startswith("Graph: 1 nodes")
+    press(app.page.undo)
+    assert editor.value == initial_state().text("person_instance")
+    assert len(app.history) == 0
+
+
+def test_format_switch_is_one_change(app):
+    app.editor_cards["person_instance"].format_switch.value = "JSON"
+    assert app.state.fmt("person_instance") == "json" and len(app.history) == 1
+    assert app.editor_cards["person_instance"].editor.language == "json"
+
+
+def test_syntax_error_disables_buttons(app):
+    app.editor_cards["person_instance"].editor.value = "a: [1\n"
+    assert app.page.schema_reference.disabled is True
+    assert "Syntax error" in app.editor_cards["person_instance"].validation_line.object
+
+
+def test_toggle_is_not_a_history_entry(app):
+    app.editor_cards["person_schema"].card.collapsed = False
+    assert "person_schema" in app.state.expanded_editors and len(app.history) == 0
+    app.editor_cards["person_schema"].card.collapsed = True
+    assert "person_schema" not in app.state.expanded_editors
+
+
+def test_graph_delete_link_and_add_link_roundtrip(app):
+    run_steps(app)
+    before = len(app.history)
+    app.graph.network.handle_network_event(
+        "contextmenu",
+        {"element_type": "edge", "element_id": "property:person_instance:works_for", "action_id": "delete"},
+    )
+    assert len(app.history) == before + 1
+    assert "works_for" not in app.state.text("person_instance")
+    assert app.graph.summary.object == "Graph: 4 nodes, 2 edges"
+    app.graph.source_select.value = "Alice"
+    app.graph.target_select.value = "ACME Inc."
+    press(app.graph.add_button)
+    assert "works_for" in app.state.text("person_instance")
+    assert app.graph.summary.object == "Graph: 4 nodes, 3 edges"
+
+
+def test_add_and_delete_example(app):
+    run_steps(app)
+    press(app.page.add_person)
+    assert app.state.added_examples == ("person_example_1",)
+    node = next(n for n in app.graph.network.nodes if n["kind"] == "example")
+    app.graph.network.handle_network_event(
+        "contextmenu", {"element_type": "node", "element_id": node["id"], "action_id": "delete"}
+    )
+    assert app.state.added_examples == ()
+
+
+def test_rejected_edit_shows_message_without_history(app):
+    run_steps(app)
+    before = len(app.history)
+    app.on_graph_edits([{"type": "set_value", "doc_id": "person_instance", "key": "name", "value": 5}])
+    assert len(app.history) == before
+    assert app.graph.message.object.startswith("⚠️")
+    assert "name: Alice" in app.state.text("person_instance")
+
+
+def test_apply_node_details_changes_document(app):
+    run_steps(app)
+    app.graph.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    app.graph._fields["schema:name"][0].value = "Alicia"
+    app.graph._apply_clicked()
+    assert "Alicia" in app.state.text("person_instance")
+    assert "Alicia" in {n["label"] for n in app.graph.network.nodes}
