@@ -99,3 +99,39 @@ IRIs, for example `https://example.org/schema/Person`.
 
 Answer the open questions in section 3. In parallel, test the Pyodide compatibility of `panelini`
 and the GraphDetailTool (section 2.1), because the choice of the technical base depends on the result.
+
+## 6. Decisions (2026-11-19)
+
+The author answered the review. These decisions apply to the spec.
+
+### Technical points (section 2)
+
+| Point | Decision |
+|---|---|
+| 2.1 Offline operation | Run the Pyodide feasibility test before the spec. Bundling all files locally is acceptable for the first iteration (local deployment). A later online deployment loads the files from the internet and does not need the bundle. |
+| 2.2 Colored text | Keep coloring by origin. An inserted snippet keeps the color of its building block. When the user edits inside an inserted block, only that block returns to the default text color. Other inserted blocks keep their color. Implementation: one editor text marker per inserted block, removed when an edit touches its range. |
+| 2.3 Graph source | Build the graph from the expanded JSON-LD. |
+| 2.4 Context resolution | Not discussed. Keep the recommendation: a custom document loader maps fixed example IRIs to the editor contents. |
+| 2.5 Snippet insertion | Button only ("Copy & insert"), no drag and drop. Insert into the parsed document structure, not at the cursor position. |
+
+### Open questions (section 3)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Graph nodes | One document describes one entity. One node stands for one entity and its document. |
+| 2 | Edge types | The graph shows the semantic properties that the JSON-LD context maps to IRIs. |
+| 3 | Initial state | The instance editor is visible and expanded. The schema editor is collapsed. The snippets are visible and collapsed, each with its step number. The GraphDetailTool pane is visible and shows only the node of the first instance document. |
+| 4 | Order of steps | The numbers in [Idea.png](Idea.png) define the order: 1 insert schema reference, 2 JSON-LD context snippet, 3 JSON Schema snippet, 4 add second node and link both. |
+| 5 | YAML or JSON | YAML by default, with a switch to JSON per editor. |
+| 6 | Generated nodes | Up to five prepared examples per type (Person, Organisation), with some variation, stored as JSON files. |
+| 7 | Validation line | A short description of the affected line and the error message. |
+| 8 | Part 2 scope | Postponed. Part 2 (interoperability) remains part of the overall plan. |
+| 9 | Use case | The author guides visitors, and the visitors click. The controls must be simple. |
+
+### Still open
+
+- The `HasSchema` edge in the sketch connects an instance to its schema. Decision 2 lists only
+  context-mapped properties as edges. The spec assumes that `HasSchema` edges are also shown,
+  because the sketch shows them and step 1 depends on them. The author should confirm this.
+- Whether edits in the GraphDetailTool write back to a document. The spec assumes no write back for
+  the first iteration.

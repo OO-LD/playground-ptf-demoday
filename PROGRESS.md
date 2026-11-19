@@ -19,7 +19,8 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | # | Phase | Status | Result | Notes |
 |---|---|---|---|---|
 | 1 | Create progress overview | ✅ | PROGRESS.md | |
-| 2 | Review idea and sketch | ⏳ | [IDEA_REVIEW.md](IDEA_REVIEW.md) | Waiting for answers to the open questions |
+| 2 | Review idea and sketch | ✅ | [IDEA_REVIEW.md](IDEA_REVIEW.md) | Decisions in section 6 |
+| 2a | Pyodide feasibility test | 🔄 | | panelini and GraphDetailTool in Pyodide |
 | 3 | Revise idea (by author) | ⬜ | idea.md, Idea.png | |
 | 4 | Write spec | ⬜ | SPEC.md | |
 | 5 | Write requirements and software components | ⬜ | REQUIREMENTS.md | |
@@ -32,4 +33,6 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 
 | Date | Decision | Reason |
 |---|---|---|
-| | | |
+| 2026-11-19 | Review answered, see [IDEA_REVIEW.md](IDEA_REVIEW.md) section 6 | Author annotations |
+| 2026-11-19 | Part 2 (interoperability) postponed | Focus on demo day scope |
+| 2026-11-19 | Bundle Pyodide locally for the first iteration | Offline local deployment first |
