@@ -1,0 +1,172 @@
+"""User actions as pure functions: action(state, ...) -> new state.
+
+The controller pushes the old state onto the history and renders the new state. When the new
+state equals the old state (a repeated step button), the controller neither pushes nor renders.
+
+Choices:
+- A step that finds its content in the document already changes nothing, except that it records
+  the step as completed (once). A target document with a syntax error stays unchanged.
+- A step that inserts text also expands the target editor, so the visitor sees the result.
+- "Add more ..." is enabled after "Link both" (STEP_LINK_BOTH). A deleted example frees its number,
+  and the next addition uses the lowest free number.
+- A successful action clears `graph_message`. A rejected graph edit returns the old state with
+  the reason in `graph_message` (see graph_model).
+"""
+
+from .. import data
+from . import documents, graph_model, snippets
+from .state import (
+    STEP_CONTEXT,
+    STEP_JSON_SCHEMA,
+    STEP_LINK_BOTH,
+    STEP_SCHEMA_REFERENCE,
+    STEP_SECOND_NODE,
+    PlaygroundState,
+    example_doc_id,
+)
+
+EXAMPLE_KINDS = ("person", "organisation")
+LINK_SNIPPETS = ("link_context", "link_schema", "link_instance")
+
+
+def _with_step(state: PlaygroundState, step: str) -> PlaygroundState:
+    return state.evolve(completed_steps=state.completed_steps | {step}, graph_message=None)
+
+
+def _expand(state: PlaygroundState, *doc_ids: str) -> PlaygroundState:
+    expanded = state.expanded_editors + tuple(i for i in doc_ids if i not in state.expanded_editors)
+    return state.evolve(expanded_editors=expanded)
+
+
+def _insert(state: PlaygroundState, snippet_id: str):
+    """Apply a snippet to its target. Return (new_state, inserted), or None on a syntax error."""
+    snippet = snippets.get(snippet_id)
+    doc_id = snippet["target"]
+    try:
+        text, blocks = snippets.apply(state.text(doc_id), state.fmt(doc_id), snippet, state.blocks(doc_id))
+    except documents.DocumentError:
+        return None
+    if text == state.text(doc_id):
+        return state, False
+    return _expand(state.with_document(doc_id, text, blocks), doc_id), True
+
+
+def insert_snippet(state: PlaygroundState, snippet_id: str) -> PlaygroundState:
+    """Insert one snippet (steps 1 to 3) into its target document."""
+    result = _insert(state, snippet_id)
+    if result is None:
+        return state
+    new, _ = result
+    step = snippets.get(snippet_id)["id"]
+    return _with_step(new, step)
+
+
+def insert_schema_reference(state: PlaygroundState) -> PlaygroundState:
+    """Step 1: `$schema` into the Person instance, and expand the Person schema editor."""
+    result = _insert(state, "schema_reference")
+    if result is None:
+        return state
+    new, inserted = result
+    if inserted:
+        new = _expand(new, "person_schema")
+    return _with_step(new, STEP_SCHEMA_REFERENCE)
+
+
+def insert_context(state: PlaygroundState) -> PlaygroundState:
+    """Step 2: the JSON-LD context into the Person schema."""
+    return insert_snippet(state, STEP_CONTEXT)
+
+
+def insert_json_schema(state: PlaygroundState) -> PlaygroundState:
+    """Step 3: `required` and `properties` into the Person schema."""
+    return insert_snippet(state, STEP_JSON_SCHEMA)
+
+
+def add_second_node(state: PlaygroundState) -> PlaygroundState:
+    """Step 4a: show the Organisation editors."""
+    if STEP_SECOND_NODE in state.completed_steps:
+        return state
+    editors = ("organisation_instance", "organisation_schema")
+    new = state.evolve(
+        visible_editors=state.visible_editors + tuple(i for i in editors if i not in state.visible_editors)
+    )
+    return _with_step(_expand(new, *editors), STEP_SECOND_NODE)
+
+
+def link_both(state: PlaygroundState) -> PlaygroundState:
+    """Step 4b: the `works_for` parts into the Person schema and the Person instance.
+
+    Needs "Add a second node" first. If a target document has a syntax error, nothing changes."""
+    if STEP_SECOND_NODE not in state.completed_steps:
+        return state
+    new = state
+    for snippet_id in LINK_SNIPPETS:
+        result = _insert(new, snippet_id)
+        if result is None:
+            return state
+        new = result[0]
+    return _with_step(new, STEP_LINK_BOTH)
+
+
+def can_add_examples(state: PlaygroundState) -> bool:
+    return STEP_LINK_BOTH in state.completed_steps
+
+
+def next_example_number(state: PlaygroundState, kind: str) -> int | None:
+    """Lowest free example number of the kind, or None when all five are in use."""
+    used = set(state.example_ids(kind))
+    for number in range(1, data.EXAMPLE_COUNT + 1):
+        if example_doc_id(kind, number) not in used:
+            return number
+    return None
+
+
+def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
+    """Add the next prepared example of kind "person" or "organisation" to the graph."""
+    if kind not in EXAMPLE_KINDS:
+        raise ValueError(f"unknown example kind: {kind}")
+    number = next_example_number(state, kind)
+    if not can_add_examples(state) or number is None:
+        return state
+    doc_id = example_doc_id(kind, number)
+    text = documents.dump(data.example_documents(kind)[number - 1], "yaml")
+    return state.evolve(
+        documents=state.documents.set(doc_id, text),
+        formats=state.formats.set(doc_id, "yaml"),
+        decorations=state.decorations.set(doc_id, ()),
+        added_examples=state.added_examples + (doc_id,),
+        graph_message=None,
+    )
+
+
+def edit_text(state: PlaygroundState, doc_id: str, text: str, decorations) -> PlaygroundState:
+    """Store a keyboard edit. decorations are the color blocks that the browser sends back
+    (tuples of start_line, end_line, color). They are stored as received, not recomputed."""
+    blocks = tuple(tuple(b) for b in decorations)
+    if text == state.text(doc_id) and blocks == state.blocks(doc_id):
+        return state
+    return state.with_document(doc_id, text, blocks).evolve(graph_message=None)
+
+
+def switch_format(state: PlaygroundState, doc_id: str, fmt: str) -> PlaygroundState:
+    """Convert a document to the other format and remove its color blocks (F-21).
+
+    Nothing changes when the format is the same or the document has a syntax error."""
+    if fmt == state.fmt(doc_id):
+        return state
+    try:
+        data_ = documents.parse(state.text(doc_id), state.fmt(doc_id))
+    except documents.DocumentError:
+        return state
+    return state.evolve(
+        documents=state.documents.set(doc_id, documents.dump(data_, fmt)),
+        formats=state.formats.set(doc_id, fmt),
+        decorations=state.decorations.set(doc_id, ()),
+        graph_message=None,
+    )
+
+
+def graph_edit(state: PlaygroundState, edit: dict) -> PlaygroundState:
+    """Apply an edit from the graph. A rejected edit sets `graph_message` and nothing else."""
+    new, _ = graph_model.apply_graph_edit(state, edit)
+    return new
