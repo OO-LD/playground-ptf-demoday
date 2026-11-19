@@ -95,3 +95,45 @@ Bundle size: 114.8 MB in total. Pyodide 26 MB, wheels 8 MB, Bokeh 21 MB, Panel 6
 
 The technical base works for all tested functions: panelini in Pyodide, colored snippet blocks with
 a small patch to the Monaco component, and operation without internet access.
+
+## Test 4: GraphDetailTool events (PLAN.md Task 0)
+
+Spike page: [graph_events.py](graph_events.py). Tested in Chromium, 2026-11-19.
+
+| Action in the browser | What Python receives | Result |
+|---|---|---|
+| Click on a node | `click` event with `nodes: ["alice"]` | ✅ |
+| Click on an edge | `selectEdge` event with the edge id | ✅ |
+| Draw an edge in "Add Edge" mode | `edgeCreated` event and a new `edges` list | ✅ |
+| Right-click on a node or edge with `callback_name_dict` | A menu with the given entries. Choosing one calls the context menu callback with `(element_type, element_id, action_id)`, for example `node acme rename` | ✅ |
+| Delete a node with the keyboard | Nothing. The component has no keyboard delete. Deletion exists only through the vis-network manipulation toolbar. | ❌ |
+| Python sets `nodes`/`edges` back after a browser change (reject) | Not verified. Drawing edges with the mouse in Playwright was unreliable, because the graph layout and size changed after each action. | not tested |
+
+### Answers to the Task 0 questions
+
+1. Events: see the table. Node edits from the detail JSON editor of the GraphDetailTool change
+   `nodes` from Python (`update_node`), so Python can watch them.
+2. Reject: not needed with the chosen design (below), because Python validates an edit before
+   it changes the graph.
+3. Read-only schema nodes: schema nodes get no `callback_name_dict`, and the detail form shows
+   them as read-only.
+4. Property selection: option A, as planned: a form outside the canvas.
+
+### Decision
+
+The graph has no drawing mode (no "Add Node", "Add Edge" toolbar). Graph edits use:
+
+- Click on a node: a detail form in the playground with editable values and name (rename).
+- Right-click menu (`callback_name_dict`): "Delete link" on property edges, "Delete" on example
+  nodes.
+- An "Add link" form: source node, property (from the context mappings with `@id` values),
+  target node.
+
+Reasons: drawing an edge needs precise mouse movement on a moving graph, which is hard for
+visitors and was unreliable in automated tests. With forms, Python checks every edit before it
+applies it, so no graph state has to be reset.
+
+### Observation
+
+The graph area changed its size during the test (the canvas height collapsed after content in the
+side panel changed). The final layout must give the graph a fixed height.

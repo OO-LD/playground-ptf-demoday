@@ -11,3 +11,4 @@ feasibility/wheels/
 feasibility/monaco_patch/node_modules/
 feasibility/monaco_patch/dist/
 feasibility/widgets/src/playground_widgets/*.mjs
+feasibility/spike/
