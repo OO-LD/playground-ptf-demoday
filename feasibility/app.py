@@ -23,13 +23,20 @@ def report(name, ok, detail=""):
 
 report("python", True, sys.version.split()[0])
 
+# Installed package list, used to build the offline bundle
+if sys.platform == "emscripten":
+    import micropip
+
+    pkgs = {name: [p.version, p.source] for name, p in micropip.list().items()}
+    print("FEASIBILITY PACKAGES", json.dumps(pkgs))
+
 # Check 1: imports
 try:
     import jsonschema
     import yaml
     from pyld import jsonld
-    from panelini.panels.monacoeditor import MonacoEditor
     from panelini.panels.visnetwork import GraphDetailTool
+    from playground_widgets import DecoratedMonacoEditor
 
     report("imports", True)
 except Exception as e:  # noqa: BLE001
@@ -94,7 +101,7 @@ except jsonschema.ValidationError as e:
     report("validation error", True, f"path={list(e.path)} msg={e.message}")
 
 # Check 4: components
-editor = MonacoEditor(value=INSTANCE_YAML, language="yaml", height=250, sizing_mode="stretch_width")
+editor = DecoratedMonacoEditor(value=INSTANCE_YAML, language="yaml", height=250, sizing_mode="stretch_width")
 nodes = [{"id": "https://example.org/person/alice", "label": "Alice", "color": "#e6c300"}]
 graph = GraphDetailTool(nodes=nodes, edges=[])
 report("components created", True)
@@ -127,7 +134,39 @@ def on_add(event):
 
 add_button.on_click(on_add)
 
+# Check 5: colored snippet blocks
+SNIPPETS = {
+    "context": ("#d00000", "# JSON-LD context snippet\nknows: https://example.org/person/bob\n"),
+    "schema": ("#008000", "# JSON Schema snippet\nage: 42\n"),
+}
+
+
+def insert_snippet(kind):
+    color, text = SNIPPETS[kind]
+    base = editor.value if editor.value.endswith("\n") else editor.value + "\n"
+    start = base.count("\n") + 1
+    end = start + text.count("\n") - 1
+    editor.param.update(
+        value=base + text,
+        decorations=editor.decorations + [{"start_line": start, "end_line": end, "color": color}],
+    )
+
+
+def on_decorations(event):
+    report("decorations", True, json.dumps(event.new))
+
+
+editor.param.watch(on_decorations, "decorations")
+
+context_button = pn.widgets.Button(name="Insert context snippet", button_type="danger")
+context_button.on_click(lambda e: insert_snippet("context"))
+schema_button = pn.widgets.Button(name="Insert schema snippet", button_type="success")
+schema_button.on_click(lambda e: insert_snippet("schema"))
+
 pn.Row(
-    pn.Column("## Instance editor", editor, add_button, "## Results", status, width=500),
+    pn.Column(
+        "## Instance editor", editor, pn.Row(add_button, context_button, schema_button),
+        "## Results", status, width=600,
+    ),
     pn.Column("## Graph", graph, sizing_mode="stretch_width"),
 ).servable(title="OO-LD feasibility test")

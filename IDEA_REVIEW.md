@@ -133,5 +133,7 @@ The author answered the review. These decisions apply to the spec.
 - The `HasSchema` edge in the sketch connects an instance to its schema. Decision 2 lists only
   context-mapped properties as edges. The spec assumes that `HasSchema` edges are also shown,
   because the sketch shows them and step 1 depends on them. The author should confirm this.
-- Whether edits in the GraphDetailTool write back to a document. The spec assumes no write back for
-  the first iteration.
+- Decided 2026-11-19: synchronization is bidirectional. Edits in the GraphDetailTool update the
+  documents, and edits in the documents update the graph.
+- Decided 2026-11-19: a small patch to the panelini `MonacoEditor` component is acceptable, to
+  support the colored snippet blocks.

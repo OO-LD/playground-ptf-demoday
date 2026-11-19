@@ -1,0 +1,13 @@
+[project]
+name = "playground-widgets"
+version = "0.0.1"
+requires-python = ">=3.10"
+dependencies = ["panelini>=1.3.1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/playground_widgets"]
+artifacts = ["src/playground_widgets/*.mjs"]

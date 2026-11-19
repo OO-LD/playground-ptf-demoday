@@ -20,7 +20,7 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 |---|---|---|---|---|
 | 1 | Create progress overview | ✅ | PROGRESS.md | |
 | 2 | Review idea and sketch | ✅ | [IDEA_REVIEW.md](IDEA_REVIEW.md) | Decisions in section 6 |
-| 2a | Pyodide feasibility test | ✅ | [feasibility/RESULTS.md](feasibility/RESULTS.md) | Core works online. Offline bundle and colored markers not yet tested |
+| 2a | Pyodide feasibility test | ✅ | [feasibility/RESULTS.md](feasibility/RESULTS.md) | Core functions, colored markers (Monaco patch) and offline bundle work |
 | 3 | Revise idea (by author) | ⬜ | idea.md, Idea.png | |
 | 4 | Write spec | ⬜ | SPEC.md | |
 | 5 | Write requirements and software components | ⬜ | REQUIREMENTS.md | |
@@ -36,3 +36,6 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-19 | Review answered, see [IDEA_REVIEW.md](IDEA_REVIEW.md) section 6 | Author annotations |
 | 2026-11-19 | Part 2 (interoperability) postponed | Focus on demo day scope |
 | 2026-11-19 | Bundle Pyodide locally for the first iteration | Offline local deployment first |
+| 2026-11-19 | Graph and documents synchronize in both directions | Author annotation |
+| 2026-11-19 | Patch panelini MonacoEditor for colored blocks, as subclass in own package | Author approved a small patch |
+| 2026-11-19 | Serve CDN files offline through a service worker | Panel creates CDN URLs in 41 modules |
