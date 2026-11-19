@@ -1,0 +1,63 @@
+import socket
+
+import pytest
+
+from oold_playground.core import linked_data as ld
+
+SCHEMA_IRI = "https://example.org/schema/Person"
+SCHEMAS = {
+    SCHEMA_IRI: {
+        "@context": {
+            "schema": "https://schema.org/",
+            "id": "@id",
+            "name": "schema:name",
+            "works_for": {"@id": "schema:worksFor", "@type": "@id"},
+        },
+        "title": "Person",
+    }
+}
+INSTANCE = {
+    "$schema": SCHEMA_IRI,
+    "id": "https://example.org/person/alice",
+    "name": "Alice",
+    "works_for": "https://example.org/org/acme",
+    "unmapped": "x",
+}
+
+
+def test_name_expands_to_schema_org():
+    node = ld.expand(INSTANCE, SCHEMAS)[0]
+    assert node["@id"] == "https://example.org/person/alice"
+    assert node["https://schema.org/name"] == [{"@value": "Alice"}]
+    assert not any("unmapped" in key for key in node)
+
+
+def test_works_for_expands_to_id_value():
+    node = ld.expand(INSTANCE, SCHEMAS)[0]
+    assert node["https://schema.org/worksFor"] == [{"@id": "https://example.org/org/acme"}]
+
+
+def test_changed_schema_changes_expansion():
+    changed = {SCHEMA_IRI: {"@context": {"name": "https://schema.org/title"}}}
+    assert "https://schema.org/title" in ld.expand(INSTANCE, changed)[0]
+
+
+def test_schema_without_context_maps_nothing():
+    assert ld.expand(INSTANCE, {SCHEMA_IRI: {"title": "Person"}}) == []
+
+
+def test_unknown_schema_iri_raises():
+    with pytest.raises(ld.LinkedDataError, match="Unknown schema IRI"):
+        ld.expand(INSTANCE, {})
+
+
+def test_no_network(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network access")
+
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket, "create_connection", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+    assert ld.expand(INSTANCE, SCHEMAS)
+    with pytest.raises(ld.LinkedDataError):
+        ld.expand({"@context": "https://unknown.example/ctx", "a": "b"}, SCHEMAS)
