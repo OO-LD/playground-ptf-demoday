@@ -1,0 +1,201 @@
+import pytest
+
+from oold_playground import data
+from oold_playground.core import documents as d
+from oold_playground.core import graph_model as gm
+from oold_playground.core import snippets as sn
+from oold_playground.core.state import initial_state
+
+
+def snippet_step(state, doc_id, snippet_id):
+    text, blocks = sn.apply(state.text(doc_id), state.fmt(doc_id), sn.get(snippet_id), state.blocks(doc_id))
+    return state.with_document(doc_id, text, blocks)
+
+
+def add_example(state, kind, number):
+    doc_id = f"{kind}_example_{number}"
+    text = d.dump(data.example_documents(kind)[number - 1], "yaml")
+    return state.evolve(
+        documents=state.documents.set(doc_id, text),
+        formats=state.formats.set(doc_id, "yaml"),
+        decorations=state.decorations.set(doc_id, ()),
+        added_examples=state.added_examples + (doc_id,),
+    )
+
+
+def steps_1_to_4():
+    s = initial_state()
+    s = snippet_step(s, "person_instance", "schema_reference")
+    s = snippet_step(s, "person_schema", "context")
+    s = snippet_step(s, "person_schema", "json_schema")
+    s = s.evolve(visible_editors=s.visible_editors + ("organisation_instance", "organisation_schema"))
+    for doc_id, sid in (
+        ("person_schema", "link_context"),
+        ("person_schema", "link_schema"),
+        ("person_instance", "link_instance"),
+    ):
+        s = snippet_step(s, doc_id, sid)
+    return s
+
+
+def test_initial_state_one_node_no_edges():
+    nodes, edges = gm.build(initial_state())
+    assert len(nodes) == 1 and edges == []
+    assert nodes[0]["kind"] == "instance" and nodes[0]["label"] == "alice"
+
+
+def test_step_1_adds_schema_node_and_has_schema_edge():
+    s = snippet_step(initial_state(), "person_instance", "schema_reference")
+    nodes, edges = gm.build(s)
+    assert [n["kind"] for n in nodes] == ["instance", "schema"]
+    assert [e["label"] for e in edges] == ["HasSchema"]
+    assert nodes[1]["id"] == data.PERSON_SCHEMA_IRI and nodes[1]["color"] == "#1f5fd6"
+    assert "callback_name_dict" not in nodes[1] and "callback_name_dict" not in edges[0]
+
+
+def test_step_2_label_and_details():
+    s = snippet_step(initial_state(), "person_instance", "schema_reference")
+    s = snippet_step(s, "person_schema", "context")
+    nodes, _ = gm.build(s)
+    assert nodes[0]["label"] == "Alice"
+    assert nodes[0]["details"] == {"schema:name": "Alice", "schema:email": "alice@example.org"}
+
+
+def test_steps_1_to_4():
+    nodes, edges = gm.build(steps_1_to_4())
+    assert len(nodes) == 4
+    assert sorted(e["label"] for e in edges) == ["HasSchema", "HasSchema", "schema:worksFor"]
+    link = next(e for e in edges if e["kind"] == "property")
+    assert (link["from"], link["to"]) == (data.ALICE_IRI, data.ACME_IRI)
+    assert link["property"] == "works_for" and link["callback_name_dict"] == {"delete": "Delete link"}
+    colors = {n["kind"] + n["doc_id"]: n["color"] for n in nodes}
+    assert colors["instanceperson_instance"] == "#e6c300"
+    assert colors["instanceorganisation_instance"] == "#7a5c8c"
+    assert colors["schemaorganisation_schema"] == "#f07800"
+
+
+def test_person_examples_link_to_acme():
+    s = add_example(add_example(steps_1_to_4(), "person", 1), "person", 2)
+    nodes, edges = gm.build(s)
+    examples = [n for n in nodes if n["kind"] == "example"]
+    assert len(examples) == 2 and all(n["callback_name_dict"] == {"delete": "Delete"} for n in examples)
+    for n in examples:
+        edge = next(e for e in edges if e["from"] == n["id"] and e["kind"] == "property")
+        assert edge["label"] == "schema:worksFor" and edge["to"] == data.ACME_IRI
+
+
+def test_organisation_example_has_no_work_edge():
+    s = add_example(steps_1_to_4(), "organisation", 1)
+    nodes, edges = gm.build(s)
+    node = next(n for n in nodes if n["kind"] == "example")
+    assert node["color"] == "#7a5c8c" and node["label"] == "Globex Corp."
+    assert [e["kind"] for e in edges if e["from"] == node["id"]] == ["has_schema"]
+
+
+def test_unmapped_property_produces_no_edge():
+    s = snippet_step(initial_state(), "person_instance", "schema_reference")
+    s = snippet_step(s, "person_schema", "context")
+    s = s.with_document("person_instance", s.text("person_instance") + "knows: https://example.org/org/acme\n")
+    s = s.evolve(visible_editors=s.visible_editors + ("organisation_instance",))
+    nodes, edges = gm.build(s)
+    assert len(nodes) == 4
+    assert all(e["kind"] != "property" for e in edges)
+
+
+def test_unparsable_document_is_skipped():
+    s = steps_1_to_4().with_document("person_instance", "a: [")
+    nodes, edges = gm.build(s)
+    assert all(n["doc_id"] != "person_instance" for n in nodes)
+    assert all(e["from"] != data.ALICE_IRI for e in edges)
+
+
+def test_rename_changes_name():
+    s, err = gm.apply_graph_edit(steps_1_to_4(), {"type": "rename", "doc_id": "person_instance", "name": "Alicia"})
+    assert err is None and d.parse(s.text("person_instance"), "yaml")["name"] == "Alicia"
+    assert gm.build(s)[0][0]["label"] == "Alicia"
+
+
+def test_set_value_changes_property():
+    s, err = gm.apply_graph_edit(
+        steps_1_to_4(), {"type": "set_value", "doc_id": "person_instance", "key": "email", "value": "a@b.org"}
+    )
+    assert err is None and d.parse(s.text("person_instance"), "yaml")["email"] == "a@b.org"
+
+
+def test_set_value_keeps_color_blocks_aligned():
+    s, _ = gm.apply_graph_edit(
+        steps_1_to_4(), {"type": "set_value", "doc_id": "person_instance", "key": "email", "value": "x@y.z"}
+    )
+    lines = s.text("person_instance").splitlines()
+    assert [lines[b[0] - 1] for b in s.blocks("person_instance")] == [
+        "$schema: https://example.org/schema/Person",
+        "works_for: https://example.org/org/acme",
+    ]
+
+
+def test_delete_and_add_link():
+    s, err = gm.apply_graph_edit(
+        steps_1_to_4(), {"type": "delete_link", "source_doc_id": "person_instance", "property_key": "works_for"}
+    )
+    assert err is None and "works_for" not in d.parse(s.text("person_instance"), "yaml")
+    assert all(e["kind"] != "property" for e in gm.build(s)[1])
+    s, err = gm.apply_graph_edit(
+        s,
+        {"type": "add_link", "source_doc_id": "person_instance", "property_key": "works_for",
+         "target_iri": data.ACME_IRI},
+    )
+    assert err is None and d.parse(s.text("person_instance"), "yaml")["works_for"] == data.ACME_IRI
+    assert any(e["label"] == "schema:worksFor" for e in gm.build(s)[1])
+
+
+def test_add_link_rejects_unmapped_property_and_unknown_target():
+    s = steps_1_to_4()
+    for key, target in (("name", data.ACME_IRI), ("works_for", "https://example.org/org/nope")):
+        new, err = gm.apply_graph_edit(
+            s, {"type": "add_link", "source_doc_id": "person_instance", "property_key": key, "target_iri": target}
+        )
+        assert err and new.graph_message == err and new.documents == s.documents
+
+
+def test_delete_example_removes_document():
+    s = add_example(steps_1_to_4(), "person", 1)
+    s, err = gm.apply_graph_edit(s, {"type": "delete_example", "doc_id": "person_example_1"})
+    assert err is None and "person_example_1" not in s.documents and s.added_examples == ()
+    assert len(gm.build(s)[0]) == 4
+
+
+def test_delete_example_rejects_editor_document():
+    _, err = gm.apply_graph_edit(steps_1_to_4(), {"type": "delete_example", "doc_id": "person_instance"})
+    assert err
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"type": "set_value", "doc_id": "person_schema", "key": "title", "value": "X"},
+        {"type": "rename", "doc_id": "organisation_schema", "name": "X"},
+        {"type": "delete_link", "source_doc_id": "person_schema", "property_key": "works_for"},
+    ],
+)
+def test_schema_edit_rejected(edit):
+    s = steps_1_to_4()
+    new, err = gm.apply_graph_edit(s, edit)
+    assert err and "Schema" in err and new.documents == s.documents
+
+
+def test_invalid_edit_rejected_with_reason():
+    s = steps_1_to_4()
+    new, err = gm.apply_graph_edit(s, {"type": "set_value", "doc_id": "person_instance", "key": "name", "value": 42})
+    assert err.startswith("❌ Schema error, line ") and "(name)" in err
+    assert new.documents == s.documents and new.graph_message == err
+
+
+def test_rename_without_name_mapping_rejected():
+    _, err = gm.apply_graph_edit(initial_state(), {"type": "rename", "doc_id": "person_instance", "name": "X"})
+    assert err and "schema:name" in err
+
+
+def test_accepted_edit_clears_message():
+    s = steps_1_to_4().evolve(graph_message="old")
+    s, err = gm.apply_graph_edit(s, {"type": "rename", "doc_id": "person_instance", "name": "B"})
+    assert err is None and s.graph_message is None
