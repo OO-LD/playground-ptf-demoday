@@ -1,0 +1,126 @@
+"""Task 10: editor card and snippet card under CPython (no browser)."""
+
+from oold_playground.core import actions
+from oold_playground.core.state import initial_state
+from oold_playground.ui.editor_card import EditorCard
+from oold_playground.ui.snippet_card import SnippetCard
+
+
+def make_card(doc_id="person_instance"):
+    calls = {"edit": [], "format": [], "toggle": []}
+    card = EditorCard(
+        doc_id,
+        on_edit=lambda *a: calls["edit"].append(a),
+        on_format=lambda *a: calls["format"].append(a),
+        on_toggle=lambda *a: calls["toggle"].append(a),
+    )
+    return card, calls
+
+
+def test_render_sets_editor_values_and_calls_no_callback():
+    state = actions.insert_schema_reference(initial_state())
+    card, calls = make_card()
+    card.render(state)
+    assert card.editor.value == state.text("person_instance")
+    assert card.editor.decorations == [{"start_line": 1, "end_line": 1, "color": "#1f5fd6"}]
+    assert card.card.collapsed is False
+    assert "Valid" in card.validation_line.object
+    assert calls == {"edit": [], "format": [], "toggle": []}
+
+
+def test_collapsed_and_visibility_follow_state():
+    card, _ = make_card("organisation_schema")
+    card.render(initial_state())
+    assert card.card.collapsed is True and card.card.visible is False
+    card.render(actions.add_second_node(initial_state()))
+    assert card.card.collapsed is False and card.card.visible is True
+
+
+def test_one_edit_calls_callback_once_and_render_of_result_none():
+    state = initial_state()
+    card, calls = make_card()
+    card.render(state)
+    card.editor.param.update(value="id: x\nname: Bob\n", decorations=[])
+    assert len(calls["edit"]) == 1
+    doc_id, text, blocks = calls["edit"][0]
+    assert (doc_id, text, blocks) == ("person_instance", "id: x\nname: Bob\n", ())
+    new = actions.edit_text(state, doc_id, text, blocks)
+    card.render(new)
+    assert len(calls["edit"]) == 1
+    assert card.editor.value == "id: x\nname: Bob\n"
+
+
+def test_edit_reports_decorations_as_tuples():
+    card, calls = make_card()
+    card.render(initial_state())
+    card.editor.param.update(
+        value="a: 1\n", decorations=[{"start_line": 1, "end_line": 1, "color": "#d00000"}]
+    )
+    assert calls["edit"][-1][2] == ((1, 1, "#d00000"),)
+
+
+def test_render_same_state_twice_sets_nothing():
+    state = actions.insert_schema_reference(initial_state())
+    card, calls = make_card()
+    card.render(state)
+    seen = []
+    card.editor.param.watch(lambda e: seen.append(e.name), ["value", "decorations", "language"])
+    card.render(state)
+    assert seen == []
+
+
+def test_format_switch_click_calls_callback_and_render_follows_state():
+    state = initial_state()
+    card, calls = make_card()
+    card.render(state)
+    card.format_switch.value = "JSON"
+    assert calls["format"] == [("person_instance", "json")]
+    new = actions.switch_format(state, "person_instance", "json")
+    card.render(new)
+    assert card.editor.language == "json"
+    assert card.editor.value == new.text("person_instance")
+    assert len(calls["format"]) == 1
+    # Undo to the old state: switch shows YAML again without a callback
+    card.render(state)
+    assert card.format_switch.value == "YAML" and len(calls["format"]) == 1
+
+
+def test_format_switch_disabled_on_syntax_error():
+    state = actions.edit_text(initial_state(), "person_instance", "a: [1\n", ())
+    card, _ = make_card()
+    card.render(state)
+    assert card.format_switch.disabled is True
+    assert "Syntax error" in card.validation_line.object
+
+
+def test_toggle_calls_callback_and_render_does_not():
+    state = initial_state()
+    card, calls = make_card("person_schema")
+    card.render(state)
+    card.card.collapsed = False
+    assert calls["toggle"] == [("person_schema", True)]
+    card.render(state)  # state says collapsed
+    assert card.card.collapsed is True
+    assert len(calls["toggle"]) == 1
+
+
+def test_schema_error_shown_for_instance():
+    state = initial_state()
+    for step in (actions.insert_schema_reference, actions.insert_context, actions.insert_json_schema):
+        state = step(state)
+    state = actions.edit_text(state, "person_instance", "$schema: https://example.org/schema/Person\nid: x\n", ())
+    card, _ = make_card()
+    card.render(state)
+    assert "Schema error" in card.validation_line.object
+
+
+def test_snippet_card_button_calls_insert_and_disables_on_syntax_error():
+    inserted = []
+    card = SnippetCard("context", inserted.append)
+    card.render(initial_state())
+    assert card.card.collapsed is True and card.button.disabled is False
+    card.button.clicks += 1
+    assert inserted == ["context"]
+    broken = actions.edit_text(initial_state(), "person_schema", "a: [1\n", ())
+    card.render(broken)
+    assert card.button.disabled is True
