@@ -23,7 +23,7 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2a | Pyodide feasibility test | ✅ | [feasibility/RESULTS.md](feasibility/RESULTS.md) | Core functions, colored markers (Monaco patch) and offline bundle work |
 | 3 | Revise idea (by author) | ✅ | idea.md, Idea.png | |
 | 4 | Write spec | ✅ | [SPEC.md](SPEC.md) | Assumptions confirmed, Undo added |
-| 5 | Write requirements and software components | ⬜ | REQUIREMENTS.md | |
+| 5 | Write requirements and software components | ✅ | [REQUIREMENTS.md](REQUIREMENTS.md) | 5 open technical points in section 5 |
 | 6 | Write implementation plan | ⬜ | PLAN.md | |
 | 7 | Review implementation plan | ⬜ | | |
 | 8 | Implement | ⬜ | Source code | Implemented in one pass |
