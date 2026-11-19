@@ -1,0 +1,19 @@
+'@context':
+  schema: https://schema.org/
+  id: '@id'
+  name: schema:name
+  url:
+    '@id': schema:url
+    '@type': '@id'
+title: Organisation
+type: object
+required:
+  - id
+  - name
+properties:
+  id:
+    type: string
+  name:
+    type: string
+  url:
+    type: string

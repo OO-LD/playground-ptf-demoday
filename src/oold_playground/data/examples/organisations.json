@@ -1,0 +1,30 @@
+[
+  {
+    "$schema": "https://example.org/schema/Organisation",
+    "id": "https://example.org/org/globex",
+    "name": "Globex Corp.",
+    "url": "https://globex.example.org"
+  },
+  {
+    "$schema": "https://example.org/schema/Organisation",
+    "id": "https://example.org/org/initech",
+    "name": "Initech"
+  },
+  {
+    "$schema": "https://example.org/schema/Organisation",
+    "id": "https://example.org/org/umbrella",
+    "name": "Umbrella Ltd.",
+    "url": "https://umbrella.example.org"
+  },
+  {
+    "$schema": "https://example.org/schema/Organisation",
+    "id": "https://example.org/org/hooli",
+    "name": "Hooli"
+  },
+  {
+    "$schema": "https://example.org/schema/Organisation",
+    "id": "https://example.org/org/stark",
+    "name": "Stark Industries",
+    "url": "https://stark.example.org"
+  }
+]

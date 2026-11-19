@@ -1,0 +1,38 @@
+[
+  {
+    "$schema": "https://example.org/schema/Person",
+    "id": "https://example.org/person/bob",
+    "name": "Bob Meyer",
+    "email": "bob@example.org",
+    "works_for": "https://example.org/org/acme"
+  },
+  {
+    "$schema": "https://example.org/schema/Person",
+    "id": "https://example.org/person/carol",
+    "name": "Carol Jones",
+    "job_title": "Engineer",
+    "works_for": "https://example.org/org/acme"
+  },
+  {
+    "$schema": "https://example.org/schema/Person",
+    "id": "https://example.org/person/dave",
+    "name": "Dave Smith",
+    "email": "dave@example.org",
+    "job_title": "Designer",
+    "works_for": "https://example.org/org/acme"
+  },
+  {
+    "$schema": "https://example.org/schema/Person",
+    "id": "https://example.org/person/erin",
+    "name": "Erin Walker",
+    "works_for": "https://example.org/org/acme"
+  },
+  {
+    "$schema": "https://example.org/schema/Person",
+    "id": "https://example.org/person/frank",
+    "name": "Frank Lee",
+    "email": "frank@example.org",
+    "job_title": "Manager",
+    "works_for": "https://example.org/org/acme"
+  }
+]

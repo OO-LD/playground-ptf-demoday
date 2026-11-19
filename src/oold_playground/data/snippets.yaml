@@ -1,0 +1,73 @@
+# Snippets of the playground. Fields:
+#   id       snippet id
+#   step     step number in the playground (1 to 4)
+#   target   id of the document that receives the content
+#   color    color of the inserted color block
+#   content  keys to insert (dictionaries merge into existing dictionaries)
+#   place    order of the top level keys. A new top level key goes before the
+#            first existing key that comes later in this list. Keys that are
+#            not in the list count as later than all listed keys.
+- id: schema_reference
+  step: 1
+  target: person_instance
+  color: '#1f5fd6'
+  content:
+    $schema: https://example.org/schema/Person
+  place: ['$schema', id]
+
+- id: context
+  step: 2
+  target: person_schema
+  color: '#d00000'
+  content:
+    '@context':
+      schema: https://schema.org/
+      id: '@id'
+      name: schema:name
+      email: schema:email
+  place: ['$schema', '@context', title, type, required, properties]
+
+- id: json_schema
+  step: 3
+  target: person_schema
+  color: '#008000'
+  content:
+    required: [id, name]
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      email:
+        type: string
+        format: email
+  place: ['$schema', '@context', title, type, required, properties]
+
+- id: link_context
+  step: 4
+  target: person_schema
+  color: '#d00000'
+  content:
+    '@context':
+      works_for:
+        '@id': schema:worksFor
+        '@type': '@id'
+  place: ['$schema', '@context', title, type, required, properties]
+
+- id: link_schema
+  step: 4
+  target: person_schema
+  color: '#008000'
+  content:
+    properties:
+      works_for:
+        type: string
+  place: ['$schema', '@context', title, type, required, properties]
+
+- id: link_instance
+  step: 4
+  target: person_instance
+  color: '#1f5fd6'
+  content:
+    works_for: https://example.org/org/acme
+  place: ['$schema', id]
