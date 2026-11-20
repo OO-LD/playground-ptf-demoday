@@ -39,9 +39,7 @@ _EDITOR_JS = """el => {
 }"""
 
 # Centroid of the pixels of the graph canvas that have exactly the given fill color
-_PIXELS_JS = """(rgb) => {
-  const c = [...document.querySelectorAll('canvas')].find(c => c.closest('.vis-network'));
-  if (!c) return null;
+_PIXELS_JS = """(c, rgb) => {
   const w = c.width, h = c.height;
   const d = c.getContext('2d').getImageData(0, 0, w, h).data;
   let n = 0, sx = 0, sy = 0;
@@ -77,10 +75,11 @@ class Playground:
 
     def node_center(self, color_hex: str):
         rgb = [int(color_hex[i : i + 2], 16) for i in (0, 2, 4)]
-        info = self.page.evaluate(_PIXELS_JS, rgb)
+        canvas = self.page.locator(".vis-network canvas").first
+        info = canvas.evaluate(_PIXELS_JS, rgb)
         if not info:
             return None
-        box = self.page.locator(".vis-network canvas").first.bounding_box()
+        box = canvas.bounding_box()
         return box["x"] + info["x"] / info["scale"], box["y"] + info["y"] / info["scale"]
 
     def click_node(self, color_hex: str) -> None:
@@ -90,14 +89,17 @@ class Playground:
         while time.time() < deadline:
             now = self.node_center(color_hex)
             if now and last and abs(now[0] - last[0]) < 1 and abs(now[1] - last[1]) < 1:
-                self.page.mouse.click(*now)
+                canvas = self.page.locator(".vis-network canvas").first
+                box = canvas.bounding_box()
+                canvas.click(position={"x": now[0] - box["x"], "y": now[1] - box["y"]})
                 return
             last = now
             time.sleep(0.4)
         raise AssertionError(f"node with color {color_hex} not found or still moving")
 
-    def node_details(self) -> str:
-        return self.card("Node details").inner_text()
+    def detail_value(self, label: str) -> str:
+        """Value of the field with the label in the node details (a node must be selected)."""
+        return self.card("Node details").get_by_label(label, exact=True).input_value()
 
     # cards and editors
 
@@ -137,12 +139,11 @@ class Playground:
         return sorted((d["cls"].removeprefix("pl-deco-"), d["start"], d["end"]) for d in decos)
 
     def validation(self, title: str) -> str:
-        """The validation line of the card: the last line that starts with a result symbol."""
-        lines = [ln.strip() for ln in self.card(title).inner_text().splitlines() if ln.strip()]
-        for ln in reversed(lines):
-            if re.match(r"^(✅|❌|ℹ️)", ln):
-                return ln
-        raise AssertionError(f"no validation line in card {title!r}: {lines[-3:]}")
+        """The validation line of the card (SPEC 7.3)."""
+        texts = self.card(title).get_by_text(re.compile(r"^(✅|❌|ℹ️)")).all_inner_texts()
+        if not texts:
+            raise AssertionError(f"no validation line in card {title!r}")
+        return texts[-1].strip()
 
     def wait_validation(self, title: str, pattern: str, timeout: float = 15.0) -> str:
         end = time.time() + timeout
@@ -177,6 +178,14 @@ class Playground:
 
     def is_enabled(self, name: str) -> bool:
         return self.page.get_by_role("button", name=name, exact=True).is_enabled()
+
+    def snapshot(self) -> dict:
+        """Text and color blocks of all shown editors, and the graph counts."""
+        titles = (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA)
+        return {
+            "graph": self.graph(),
+            "editors": {t: (self.text(t), self.blocks(t)) for t in titles if self.card_shown(t)},
+        }
 
     def settle(self, seconds: float = 1.0) -> None:
         """Wait for a pending Python round trip. Only for 'nothing changes' checks."""
