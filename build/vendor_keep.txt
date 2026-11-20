@@ -7,7 +7,7 @@ panel/bundled/datatabulator/tabulator-tables@6.4.0/dist/css/tabulator_simple.min
 panel/bundled/datatabulator/tabulator-tables@6.4.0/dist/js/tabulator.min.js
 panel/bundled/jsoneditor/jsoneditor@10.2.0/dist/jsoneditor.min.css
 panel/bundled/jsoneditor/jsoneditor@10.2.0/dist/jsoneditor.min.js
-panel/bundled/reactiveesm/es-module-shims@%5E1.10.0/dist/es-module-shims.min.js
+panel/bundled/reactiveesm/es-module-shims@^1.10.0/dist/es-module-shims.min.js
 panel/bundled/theme/default.css
 panel/bundled/theme/native.css
 panel/css/button.css

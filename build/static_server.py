@@ -8,6 +8,7 @@ import functools
 import http.server
 import socket
 import threading
+import urllib.parse
 from pathlib import Path
 
 SUB_PATH = "/demoday-playground/"
@@ -34,7 +35,7 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
             marker = self.info.prefix + "vendor/"
             if clean.startswith(marker):
                 with self.info.lock:
-                    self.info.vendor_files.add(clean[len(marker) :])
+                    self.info.vendor_files.add(urllib.parse.unquote(clean[len(marker) :]))
 
     def log_message(self, format, *args):
         pass
