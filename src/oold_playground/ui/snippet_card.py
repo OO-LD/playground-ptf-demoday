@@ -1,5 +1,7 @@
 """Snippet card: step number, colored header, read-only snippet text, insert button, fixed note."""
 
+import html
+
 import panel as pn
 
 from .. import data
@@ -9,6 +11,15 @@ from .editor_card import validation_result
 from .style import badge_html, text_color
 
 TITLES = {"context": "JSON-LD context snippet", "json_schema": "JSON Schema snippet"}
+
+
+def code_box_html(text: str, color: str) -> str:
+    """Full width light code box. The text has the color of the block that the snippet creates."""
+    return (
+        f'<pre class="pl-snippet-code" style="margin:0;width:100%;box-sizing:border-box;padding:8px 12px;'
+        f"background:#f6f8fa;border:1px solid #d0d7de;border-radius:4px;color:{color};"
+        f'font:13px/1.45 Consolas,Menlo,monospace;white-space:pre;overflow-x:auto">{html.escape(text)}</pre>'
+    )
 
 
 class SnippetCard:
@@ -31,7 +42,7 @@ class SnippetCard:
             sizing_mode="stretch_width",
         )
         self.card = pn.Card(
-            pn.pane.Markdown(f"```yaml\n{text}```", margin=(0, 10)),
+            pn.pane.HTML(code_box_html(text, snippet["color"]), margin=(0, 10), sizing_mode="stretch_width"),
             self.button,
             pn.pane.Markdown(note, margin=(0, 10)),
             header=header,

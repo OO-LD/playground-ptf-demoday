@@ -157,3 +157,9 @@ def test_step_badges_of_the_page():
         if "border-radius:13px" in str(pane.object)
     ]
     assert sorted(numbers) == [1, 2, 3, 4, 4]
+
+
+def test_snippet_text_is_in_a_light_box_with_the_block_color():
+    for snippet_id, color in (("context", "#d00000"), ("json_schema", "#008000")):
+        html = SnippetCard(snippet_id, lambda _: None).card[0].object
+        assert f"color:{color}" in html and "background:#f6f8fa" in html
