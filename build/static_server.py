@@ -42,13 +42,16 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
 
 
 class StaticServer:
-    def __init__(self, root, prefix=SUB_PATH):
+    def __init__(self, root, prefix=SUB_PATH, port=0):
         self.root, self.prefix = Path(root), prefix
         self.vendor_files: set[str] = set()
         self.lock = threading.Lock()
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            self.port = s.getsockname()[1]
+        if port:
+            self.port = port
+        else:
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                self.port = s.getsockname()[1]
         handler = functools.partial(_Handler, server_info=self)
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -64,3 +67,25 @@ class StaticServer:
     def __exit__(self, *exc):
         self.httpd.shutdown()
         self.httpd.server_close()
+
+
+def main() -> None:
+    """Serve dist/ for local use: `uv run python build/static_server.py [--port 8000]`."""
+    import argparse
+    import time
+
+    ap = argparse.ArgumentParser(description="Serve the built playground on localhost.")
+    ap.add_argument("--root", default="dist")
+    ap.add_argument("--port", type=int, default=8000)
+    args = ap.parse_args()
+    with StaticServer(args.root, port=args.port) as server:
+        print(f"Playground: {server.url}index.html (Ctrl+C to stop)", flush=True)
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()
