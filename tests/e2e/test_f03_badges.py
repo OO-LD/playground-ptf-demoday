@@ -26,10 +26,7 @@ def test_step_badges_next_to_their_controls(pg):
     ]
     for number, control in controls:
         control_box = box(control)
+        # exact text match: Monaco line numbers also match, so the position decides
         badges = page.get_by_text(str(number), exact=True)
         found = [b for b in badges.all() if b.is_visible() and is_left_of(b.bounding_box(), control_box)]
         assert found, f"no badge {number} next to {control}"
-    # exact text: no other element has the text of a badge, and every number has its badges
-    assert page.get_by_text("4", exact=True).count() == 2
-    for number in (1, 2, 3):
-        assert page.get_by_text(str(number), exact=True).count() == 1
