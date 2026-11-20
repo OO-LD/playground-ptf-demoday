@@ -1,10 +1,12 @@
 """Fixtures and helpers of the E2E tests: the built `dist/` is served under a sub-path and opened
 in headless Chromium."""
 
+import os
 import re
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -82,20 +84,55 @@ class Playground:
         box = canvas.bounding_box()
         return box["x"] + info["x"] / info["scale"], box["y"] + info["y"] / info["scale"]
 
-    def click_node(self, color_hex: str) -> None:
-        """Click the node with the fill color color_hex, after the layout has stopped moving."""
+    def settled_center(self, color_hex: str) -> tuple[float, float]:
+        """Page position of the node with the fill color, after the layout has stopped moving."""
         last = None
         deadline = time.time() + 15
         while time.time() < deadline:
             now = self.node_center(color_hex)
             if now and last and abs(now[0] - last[0]) < 1 and abs(now[1] - last[1]) < 1:
-                canvas = self.page.locator(".vis-network canvas").first
-                box = canvas.bounding_box()
-                canvas.click(position={"x": now[0] - box["x"], "y": now[1] - box["y"]})
-                return
+                return now
             last = now
             time.sleep(0.4)
         raise AssertionError(f"node with color {color_hex} not found or still moving")
+
+    def canvas_click(self, point, **kwargs) -> None:
+        canvas = self.page.locator(".vis-network canvas").first
+        box = canvas.bounding_box()
+        canvas.click(position={"x": point[0] - box["x"], "y": point[1] - box["y"]}, **kwargs)
+
+    def click_node(self, color_hex: str) -> None:
+        """Click the node with the fill color color_hex, after the layout has stopped moving."""
+        self.canvas_click(self.settled_center(color_hex))
+
+    def right_click_node(self, color_hex: str) -> None:
+        self.canvas_click(self.settled_center(color_hex), button="right")
+
+    def right_click_edge(self, from_color: str, to_color: str, menu_item: str) -> None:
+        """Right-click the edge between two nodes (given by fill color) until its context menu
+        shows `menu_item`. The edge is curved, so the points of a grid around the middle between
+        the two node centers are tried from the middle outwards."""
+        a, b = self.settled_center(from_color), self.settled_center(to_color)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = max((dx * dx + dy * dy) ** 0.5, 1.0)
+        nx, ny = -dy / length, dx / length
+        offsets = sorted(range(-48, 49, 6), key=abs)
+        item = self.page.get_by_text(menu_item, exact=True)
+        for t in (0.5, 0.4, 0.6, 0.3, 0.7):
+            for offset in offsets:
+                point = (a[0] + dx * t + nx * offset, a[1] + dy * t + ny * offset)
+                self.canvas_click(point, button="right")
+                try:
+                    item.first.wait_for(state="visible", timeout=250)
+                    return
+                except Exception:
+                    pass
+        raise AssertionError(f"no context menu with {menu_item!r} found on the edge")
+
+    def context_menu_visible(self) -> bool:
+        """True when a context menu of the graph is shown."""
+        menu = self.page.locator(".vn-context-menu")
+        return menu.count() > 0 and menu.first.is_visible()
 
     def detail_value(self, label: str) -> str:
         """Value of the field with the label in the node details (a node must be selected)."""
@@ -187,6 +224,56 @@ class Playground:
             "editors": {t: (self.text(t), self.blocks(t)) for t in titles if self.card_shown(t)},
         }
 
+    def run_steps(self, upto: int) -> None:
+        """Steps 1 to 4 of the walkthrough (SPEC 6), as far as `upto`: 1 schema reference, 2 context
+        snippet, 3 JSON Schema snippet, 4 second node and "Link both"."""
+        self.click("Insert schema reference")
+        self.expect_graph(2, 1)
+        if upto >= 2:
+            self.copy_insert(CONTEXT_SNIPPET)
+            self.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
+        if upto >= 3:
+            self.copy_insert(SCHEMA_SNIPPET)
+            self.wait_text(PERSON_SCHEMA, lambda t: "properties" in t)
+        if upto >= 4:
+            self.click("Add a second node")
+            self.expect_graph(4, 2)
+            self.click("Link both")
+            self.expect_graph(4, 3)
+            self.wait_text(PERSON_INSTANCE, lambda t: "works_for" in t)
+
+    def set_text(self, title: str, text: str) -> None:
+        """Replace the text of an editor with one edit of its Monaco model (like typing it)."""
+        self.card(title).locator(".monaco-editor").first.evaluate(
+            """(el, text) => {
+              const ed = monaco.editor.getEditors().find(e => e.getContainerDomNode().contains(el));
+              ed.executeEdits('e2e', [{range: ed.getModel().getFullModelRange(), text}]);
+            }""",
+            text,
+        )
+
+    def link_sources(self) -> list[str]:
+        """Options of "Source" in the "Add link" form: the labels of the entity nodes."""
+        return self.card("Add link").get_by_label("Source", exact=True).locator("option").all_inner_texts()
+
+    def message(self) -> str:
+        """The message line of the graph pane (empty when none)."""
+        texts = self.page.get_by_text(re.compile(r"^⚠️")).all_inner_texts()
+        return texts[0].strip() if texts else ""
+
+    def wait_snapshot(self, expected: dict, timeout: float = 15.0) -> None:
+        end = time.time() + timeout
+        last = None
+        while time.time() < end:
+            try:
+                last = self.snapshot()
+            except Exception as error:  # a card that is being re-rendered
+                last = {"error": str(error)}
+            if last == expected:
+                return
+            time.sleep(0.2)
+        raise AssertionError(f"snapshot did not match.\nexpected: {expected}\nlast: {last}")
+
     def settle(self, seconds: float = 1.0) -> None:
         """Wait for a pending Python round trip. Only for 'nothing changes' checks."""
         time.sleep(seconds)
@@ -194,10 +281,15 @@ class Playground:
 
 @pytest.fixture(scope="session")
 def dist_server():
+    """Serves dist/. With PLAYGROUND_RECORD_VENDOR=<file>, the vendor files that were served during
+    the session are written to that file at the end (input of `build.py --keep-list`)."""
     dist = ROOT / "dist"
     assert (dist / "index.html").exists(), "dist/ is not built: uv run python build/build.py --offline"
     with StaticServer(dist) as server:
         yield server
+    record = os.environ.get("PLAYGROUND_RECORD_VENDOR")
+    if record:
+        Path(record).write_text("".join(f"{name}\n" for name in sorted(server.vendor_files)), encoding="utf-8")
 
 
 @pytest.fixture(scope="session")
@@ -208,12 +300,24 @@ def browser():
         browser.close()
 
 
-@pytest.fixture
-def pg(browser, dist_server):
-    """A fresh playground page, loaded and marked ready (hidden element #pl-ready). Page errors
-    other than the known Panel error fail the test."""
+def open_playground(browser, dist_server, offline: bool = False):
+    """Open the playground in a new context and wait for the ready marker. Returns
+    (Playground, close), close() closes the context and returns the unexpected page errors. With
+    offline=True every request to a host other than localhost is aborted (the aborted URLs are in
+    `Playground.blocked`)."""
     context = browser.new_context(viewport={"width": 1600, "height": 1000})
     context.set_default_timeout(ACTION_TIMEOUT)
+    blocked: list[str] = []
+    if offline:
+
+        def route(r):
+            if urlparse(r.request.url).hostname in ("localhost", "127.0.0.1"):
+                r.continue_()
+            else:
+                blocked.append(r.request.url)
+                r.abort()
+
+        context.route("**/*", route)
     page = context.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -222,7 +326,30 @@ def pg(browser, dist_server):
     page.locator('#pl-ready[data-state="ready"]').wait_for(state="attached", timeout=READY_TIMEOUT)
     seconds = time.perf_counter() - start
     page.locator(".monaco-editor").first.wait_for(timeout=ACTION_TIMEOUT)
-    yield Playground(page, seconds)
-    context.close()
-    unexpected = [e for e in errors if not any(k in e for k in KNOWN_PAGE_ERRORS)]
+    playground = Playground(page, seconds)
+    playground.blocked = blocked
+
+    def close():
+        context.close()
+        return [e for e in errors if not any(k in e for k in KNOWN_PAGE_ERRORS)]
+
+    return playground, close
+
+
+@pytest.fixture
+def pg(browser, dist_server):
+    """A fresh playground page, loaded and marked ready (hidden element #pl-ready). Page errors
+    other than the known Panel error fail the test."""
+    playground, close = open_playground(browser, dist_server)
+    yield playground
+    unexpected = close()
+    assert not unexpected, f"page errors: {unexpected}"
+
+
+@pytest.fixture
+def pg_offline(browser, dist_server):
+    """Like `pg`, but every request to a host other than localhost is aborted (AC 14)."""
+    playground, close = open_playground(browser, dist_server, offline=True)
+    yield playground
+    unexpected = close()
     assert not unexpected, f"page errors: {unexpected}"
