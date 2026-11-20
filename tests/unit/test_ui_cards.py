@@ -124,3 +124,8 @@ def test_snippet_card_button_calls_insert_and_disables_on_syntax_error():
     broken = actions.edit_text(initial_state(), "person_schema", "a: [1\n", ())
     card.render(broken)
     assert card.button.disabled is True
+
+
+def test_editor_has_sticky_scroll_disabled():
+    card, _ = make_card()
+    assert card.editor.options["stickyScroll"] == {"enabled": False}

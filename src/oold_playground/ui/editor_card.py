@@ -15,6 +15,8 @@ TITLES = {
     "organisation_schema": "Organisation schema",
 }
 FORMATS = {"YAML": "yaml", "JSON": "json"}
+# Monaco's sticky scroll raises "Illegal value for lineNumber" when an Undo shortens the text
+EDITOR_OPTIONS = {"stickyScroll": {"enabled": False}}
 
 
 def validation_result(state: PlaygroundState, doc_id: str) -> validation.Result:
@@ -53,7 +55,8 @@ class EditorCard:
         self._rendering = False
         color = data.DOC_COLORS[doc_id]
         self.editor = DecoratedMonacoEditor(
-            value="", language="yaml", decorations=[], height=height, sizing_mode="stretch_width"
+            value="", language="yaml", decorations=[], height=height, sizing_mode="stretch_width",
+            options=EDITOR_OPTIONS,
         )
         self.format_switch = pn.widgets.RadioButtonGroup(
             options=list(FORMATS), value="YAML", button_type="default", button_style="outline", width=140
