@@ -192,3 +192,19 @@ def test_link_both_without_context_step_expands_to_full_iri():
     expanded = linked_data.expand(parsed(s, "person_instance"), schemas)[0]
     assert expanded["https://schema.org/worksFor"] == [{"@id": data.ACME_IRI}]
     assert any(e["label"] == "schema:worksFor" for e in gm.build(s)[1])
+
+
+def test_repeated_step_keeps_graph_message_and_adds_no_history_entry():
+    s = a.link_both(a.add_second_node(a.insert_json_schema(a.insert_context(a.insert_schema_reference(initial_state())))))
+    s = a.graph_edit(s, {"type": "set_value", "doc_id": "person_instance", "key": "name", "value": 42})
+    assert s.graph_message
+    history = History()
+    for action in (a.insert_schema_reference, a.insert_context, a.insert_json_schema, a.add_second_node, a.link_both):
+        assert commit(history, s, action) == s
+    assert s.graph_message and not history.can_undo
+
+
+def test_first_step_clears_graph_message():
+    s = a.graph_edit(initial_state(), {"type": "rename", "doc_id": "person_instance", "name": "X"})
+    assert s.graph_message
+    assert a.insert_schema_reference(s).graph_message is None

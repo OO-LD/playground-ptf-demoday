@@ -29,8 +29,12 @@ EXAMPLE_KINDS = ("person", "organisation")
 LINK_SNIPPETS = ("link_context", "link_schema", "link_instance")
 
 
-def _with_step(state: PlaygroundState, step: str) -> PlaygroundState:
-    return state.evolve(completed_steps=state.completed_steps | {step}, graph_message=None)
+def _with_step(old: PlaygroundState, new: PlaygroundState, step: str) -> PlaygroundState:
+    """`new` with the step recorded as completed and `graph_message` cleared. A repeated step that
+    changed nothing returns `old`, so that it keeps `graph_message` and creates no history entry."""
+    if step in new.completed_steps and new == old:
+        return old
+    return new.evolve(completed_steps=new.completed_steps | {step}, graph_message=None)
 
 
 def _expand(state: PlaygroundState, *doc_ids: str) -> PlaygroundState:
@@ -58,7 +62,7 @@ def insert_snippet(state: PlaygroundState, snippet_id: str) -> PlaygroundState:
         return state
     new, _ = result
     step = snippets.get(snippet_id)["id"]
-    return _with_step(new, step)
+    return _with_step(state, new, step)
 
 
 def insert_schema_reference(state: PlaygroundState) -> PlaygroundState:
@@ -69,7 +73,7 @@ def insert_schema_reference(state: PlaygroundState) -> PlaygroundState:
     new, inserted = result
     if inserted:
         new = _expand(new, "person_schema")
-    return _with_step(new, STEP_SCHEMA_REFERENCE)
+    return _with_step(state, new, STEP_SCHEMA_REFERENCE)
 
 
 def insert_context(state: PlaygroundState) -> PlaygroundState:
@@ -90,7 +94,7 @@ def add_second_node(state: PlaygroundState) -> PlaygroundState:
     new = state.evolve(
         visible_editors=state.visible_editors + tuple(i for i in editors if i not in state.visible_editors)
     )
-    return _with_step(_expand(new, *editors), STEP_SECOND_NODE)
+    return _with_step(state, _expand(new, *editors), STEP_SECOND_NODE)
 
 
 def link_both(state: PlaygroundState) -> PlaygroundState:
@@ -105,7 +109,7 @@ def link_both(state: PlaygroundState) -> PlaygroundState:
         if result is None:
             return state
         new = result[0]
-    return _with_step(new, STEP_LINK_BOTH)
+    return _with_step(state, new, STEP_LINK_BOTH)
 
 
 def can_add_examples(state: PlaygroundState) -> bool:
