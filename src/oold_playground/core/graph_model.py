@@ -3,7 +3,8 @@
 Nodes and edges are plain dicts for vis-network.
 
 Node:  {"id": iri, "label", "color", "doc_id", "kind": "instance" | "schema" | "example",
-        "details": {compact IRI: literal value}, "callback_name_dict": {"delete": "Delete"}
+        "details": {compact IRI: literal value}, "detail_keys": {compact IRI: document key},
+        "callback_name_dict": {"delete": "Delete"}
         (example nodes only)}
 Edge:  {"id", "from", "to", "label", "arrows": "to", "kind": "has_schema" | "property",
         "property": key (property edges only), "callback_name_dict": {"delete": "Delete link"}
@@ -13,8 +14,11 @@ Rules:
 - The instance documents in the graph are the visible instance editors and the added examples.
 - A schema node appears only when an instance references the schema through `$schema`.
 - A document that cannot be parsed is skipped (no node, no edges). Its error shows in its editor.
-- A property edge needs a context term that maps to an IRI with `"@type": "@id"` and a value that
-  is the id of another instance node. Properties that the context does not map do not appear.
+- Node details and property edges come from the pyld-expanded document (F-40). The document key
+  of an expanded IRI is found by expanding the key alone. IRIs are compacted with the prefixes of
+  the schema context, or stay as full IRIs.
+- A property edge needs an expanded value `{"@id": iri}` where iri is the id of another instance
+  node. Properties that the context does not map do not appear.
 
 Graph edits are dicts with a "type":
   {"type": "set_value", "doc_id", "key", "value"}
@@ -65,44 +69,16 @@ def instance_doc_ids(state: PlaygroundState) -> list[str]:
     return ids + [d for d in state.added_examples if d in state.documents]
 
 
-def _expand_term(context: dict, value) -> str | None:
-    """Full IRI of a term definition value (string or dict with "@id")."""
-    if isinstance(value, dict):
-        value = value.get("@id")
-    if not isinstance(value, str):
-        return None
-    if value.startswith("@"):
-        return value
-    prefix, sep, rest = value.partition(":")
-    base = context.get(prefix)
-    if sep and isinstance(base, str) and not rest.startswith("//"):
-        return base + rest
-    return value
-
-
-def term_iri(context: dict, key: str) -> str | None:
-    """Full IRI that the context maps the key to ("@id" for the id keyword), or None."""
-    if key not in context:
-        return None
-    return _expand_term(context, context[key])
-
-
 def is_link_term(context: dict, key: str) -> bool:
     """True when the key maps to an IRI and its values are IRIs of entities (`@type: @id`)."""
     term = context.get(key)
-    iri = term_iri(context, key)
-    return (
-        isinstance(term, dict)
-        and term.get("@type") == "@id"
-        and iri is not None
-        and not iri.startswith("@")
-    )
+    return isinstance(term, dict) and term.get("@type") == "@id" and linked_data.property_iri(context, key) is not None
 
 
 def compact_iri(context: dict, iri: str) -> str:
     """Compact an IRI with the prefixes of the context, for example `schema:worksFor`."""
     for prefix, base in context.items():
-        if isinstance(base, str) and base.startswith("http") and base.endswith(("/", "#")):
+        if not prefix.startswith("@") and isinstance(base, str) and base.startswith("http") and base.endswith(("/", "#")):
             if iri.startswith(base) and len(iri) > len(base):
                 return f"{prefix}:{iri[len(base):]}"
     return iri
@@ -150,15 +126,21 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
         is_example = doc_id in state.added_examples
         names = expanded.get(SCHEMA_ORG_NAME)
         label = str(names[0].get("@value")) if names and "@value" in names[0] else _last_part(iri)
-        details, link_keys = {}, {}
-        for key, value in doc.items():
-            predicate = term_iri(context, key)
-            if key == "$schema" or predicate is None or predicate.startswith("@"):
+        details, detail_keys, link_keys = {}, {}, {}
+        for key in doc:
+            predicate = linked_data.property_iri(context, key)
+            values = expanded.get(predicate) if predicate else None
+            if key == "$schema" or not values or len(values) != 1:
                 continue
-            if is_link_term(context, key) and isinstance(value, str) and value in node_ids:
-                link_keys[key] = (predicate, value)
-            elif isinstance(value, (str, int, float, bool)):
-                details[compact_iri(context, predicate)] = value
+            value = values[0]
+            if set(value) == {"@id"} and value["@id"] in node_ids:
+                link_keys[key] = (predicate, value["@id"])
+                continue
+            literal = value["@id"] if set(value) == {"@id"} else value.get("@value")
+            if isinstance(literal, (str, int, float, bool)):
+                compact = compact_iri(context, predicate)
+                details[compact] = literal
+                detail_keys[compact] = key
         node = {
             "id": iri,
             "label": label,
@@ -166,6 +148,7 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
             "doc_id": doc_id,
             "kind": "example" if is_example else "instance",
             "details": details,
+            "detail_keys": detail_keys,
         }
         if is_example:
             node["callback_name_dict"] = {"delete": "Delete"}
@@ -247,7 +230,7 @@ def apply_graph_edit(state: PlaygroundState, edit: dict) -> tuple[PlaygroundStat
         return _edit_document(state, edit["doc_id"], _set(edit["key"], edit["value"]))
     if kind == "rename":
         def rename(doc, context):
-            keys = [k for k in context if term_iri(context, k) == SCHEMA_ORG_NAME]
+            keys = [k for k in (*doc, *context) if linked_data.property_iri(context, k) == SCHEMA_ORG_NAME]
             if not keys:
                 return "The name cannot be changed: no property is mapped to schema:name"
             doc[keys[0]] = edit["name"]

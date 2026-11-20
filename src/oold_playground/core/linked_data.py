@@ -4,6 +4,8 @@ The context of an instance is the `@context` of the schema that its `$schema` ke
 schema IRIs are resolved from memory. No network access happens: an unknown IRI raises an error.
 """
 
+import functools
+import json
 from collections.abc import Mapping
 
 from pyld import jsonld
@@ -46,3 +48,25 @@ def expand(instance: dict, schemas: Mapping[str, dict]) -> list:
     except JsonLdError as e:
         cause = e.cause if getattr(e, "cause", None) else None
         raise LinkedDataError(f"{e}{': ' + str(cause) if cause else ''}") from e
+
+
+@functools.lru_cache(maxsize=1024)
+def _property_iri(context_json: str, key: str) -> str | None:
+    try:
+        expanded = jsonld.expand(
+            {"@context": json.loads(context_json), key: "x"}, {"documentLoader": make_loader({})}
+        )
+    except Exception:  # an invalid context or a value that the term does not accept
+        return None
+    node = expanded[0] if expanded else {}
+    return next((iri for iri in node if not iri.startswith("@")), None)
+
+
+def property_iri(context: Mapping, key: str) -> str | None:
+    """Full IRI that the key expands to in the context (pyld), or None when the key is unmapped
+    or a keyword. The result is cached for each context and key."""
+    try:
+        context_json = json.dumps(context, sort_keys=True)
+    except TypeError:
+        return None
+    return _property_iri(context_json, key)

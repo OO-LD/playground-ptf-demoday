@@ -199,3 +199,48 @@ def test_accepted_edit_clears_message():
     s = steps_1_to_4().evolve(graph_message="old")
     s, err = gm.apply_graph_edit(s, {"type": "rename", "doc_id": "person_instance", "name": "B"})
     assert err is None and s.graph_message is None
+
+
+def vocab_state():
+    """Context with `@vocab` only: the key lookup of the context terms does not know `nickname`."""
+    s = snippet_step(initial_state(), "person_instance", "schema_reference")
+    schema = {"@context": {"@vocab": "https://schema.org/", "id": "@id"}, "title": "Person"}
+    s = s.with_document("person_schema", d.dump(schema, "yaml"))
+    text = s.text("person_instance") + "name: Alice\nnickname: Al\n"
+    return s.with_document("person_instance", text)
+
+
+def test_details_and_label_come_from_expansion_with_vocab():
+    nodes, _ = gm.build(vocab_state())
+    node = nodes[0]
+    assert node["label"] == "Alice"
+    assert node["details"]["https://schema.org/nickname"] == "Al"
+    assert node["details"]["https://schema.org/name"] == "Alice"
+    assert node["detail_keys"]["https://schema.org/nickname"] == "nickname"
+
+
+def test_property_edge_comes_from_expansion_with_vocab():
+    s = vocab_state()
+    schema = {
+        "@context": {
+            "@vocab": "https://schema.org/",
+            "id": "@id",
+            "worksFor": {"@type": "@id"},
+        }
+    }
+    s = s.with_document("person_schema", d.dump(schema, "yaml"))
+    s = s.with_document("person_instance", s.text("person_instance") + "worksFor: https://example.org/org/acme\n")
+    s = s.evolve(visible_editors=s.visible_editors + ("organisation_instance",))
+    _, edges = gm.build(s)
+    link = next(e for e in edges if e["kind"] == "property")
+    assert link["label"] == "https://schema.org/worksFor" and link["property"] == "worksFor"
+    assert link["to"] == data.ACME_IRI
+
+
+def test_set_value_edit_with_vocab_uses_original_key():
+    s, err = gm.apply_graph_edit(
+        vocab_state(), {"type": "set_value", "doc_id": "person_instance", "key": "nickname", "value": "Lia"}
+    )
+    assert err is None and d.parse(s.text("person_instance"), "yaml")["nickname"] == "Lia"
+    s, err = gm.apply_graph_edit(s, {"type": "rename", "doc_id": "person_instance", "name": "Bob"})
+    assert err is None and gm.build(s)[0][0]["label"] == "Bob"

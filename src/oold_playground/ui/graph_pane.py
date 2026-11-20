@@ -41,20 +41,6 @@ def link_properties(state: PlaygroundState, doc_id: str) -> list[str]:
     return [key for key in context if graph_model.is_link_term(context, key)]
 
 
-def detail_key(state: PlaygroundState, doc_id: str, compact: str) -> str | None:
-    """Document key whose context term has the compact IRI (for example schema:email)."""
-    try:
-        doc = documents.parse(state.text(doc_id), state.fmt(doc_id))
-    except documents.DocumentError:
-        return None
-    context = graph_model.context_of(state, doc)
-    for key in doc:
-        iri = graph_model.term_iri(context, key)
-        if iri and not iri.startswith("@") and graph_model.compact_iri(context, iri) == compact:
-            return key
-    return None
-
-
 def convert_like(original, text: str):
     """Text from a form field as the type of the original value, or the text when it does not fit."""
     try:
@@ -167,7 +153,7 @@ class GraphPane:
             if compact == NAME_KEY:
                 edits.append({"type": "rename", "doc_id": node["doc_id"], "name": field.value})
                 continue
-            key = detail_key(state, node["doc_id"], compact)
+            key = node["detail_keys"].get(compact)
             if key is not None:
                 edits.append(
                     {
@@ -229,7 +215,7 @@ class GraphPane:
             return
         body = [pn.pane.Markdown(f"**{node['label']}** ({node['kind']})", margin=(0, 10))]
         for compact, value in node["details"].items():
-            key = detail_key(state, node["doc_id"], compact)
+            key = node["detail_keys"].get(compact)
             title = compact if key is None or key == compact else f"{key} ({compact})"
             field = pn.widgets.TextInput(name=title, value=str(value), sizing_mode="stretch_width")
             self._fields[compact] = (field, value)
