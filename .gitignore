@@ -27,3 +27,4 @@ __pycache__/
 /tests/e2e/smoke_screens/
 /build/bundle_cache/
 /build/.probe/
+/tests/e2e/timing_results.txt
