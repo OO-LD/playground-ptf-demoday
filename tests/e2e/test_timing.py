@@ -38,7 +38,7 @@ def test_n05_load_time(pg):
 def test_n06_step_1_reaction_time(pg):
     """From the click on "Insert schema reference" to the graph line "2 nodes"."""
     button = pg.page.get_by_role("button", name="Insert schema reference", exact=True)
-    line = pg.page.get_by_text("Graph: 2 nodes, 1 edges", exact=True)
+    line = pg.page.get_by_text("Graph: 2 nodes, 1 edge", exact=True)
     start = time.perf_counter()
     button.click()
     line.wait_for(timeout=10_000)

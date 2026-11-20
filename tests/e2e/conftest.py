@@ -17,6 +17,12 @@ sys.path.insert(0, str(ROOT / "build"))
 from static_server import StaticServer  # noqa: E402
 
 ACTION_TIMEOUT = 15_000
+
+
+def summary_text(nodes: int, edges: int) -> str:
+    """The graph summary line, with singular and plural."""
+    return f"Graph: {nodes} node{'' if nodes == 1 else 's'}, {edges} edge{'' if edges == 1 else 's'}"
+
 READY_TIMEOUT = 60_000
 # Known Panel error without visible effect (PLAN section 5)
 KNOWN_PAGE_ERRORS = ("e is not a function",)
@@ -67,14 +73,14 @@ class Playground:
     # graph
 
     def graph_line(self) -> str:
-        return self.page.get_by_text(re.compile(r"^Graph: \d+ nodes, \d+ edges$")).first.inner_text().strip()
+        return self.page.get_by_text(re.compile(r"^Graph: \d+ nodes?, \d+ edges?$")).first.inner_text().strip()
 
     def graph(self) -> tuple[int, int]:
         nodes, edges = re.findall(r"\d+", self.graph_line())
         return int(nodes), int(edges)
 
     def expect_graph(self, nodes: int, edges: int, timeout: int = ACTION_TIMEOUT) -> None:
-        self.page.get_by_text(f"Graph: {nodes} nodes, {edges} edges", exact=True).wait_for(timeout=timeout)
+        self.page.get_by_text(summary_text(nodes, edges), exact=True).wait_for(timeout=timeout)
 
     def graph_data(self) -> dict:
         """Nodes (id, label, kind, color) and edges (from, to, label, kind) of the graph, read from

@@ -34,7 +34,7 @@ def test_render_sets_nodes_edges_and_summary(pane):
     pane.render(state)
     nodes, edges = graph_model.build(state)
     assert len(pane.network.nodes) == len(nodes) == 4
-    assert pane.network.edges == edges
+    assert [e["id"] for e in pane.network.edges] == [e["id"] for e in edges]
     assert pane.summary.object == f"Graph: {len(nodes)} nodes, {len(edges)} edges"
     assert pane.network.options["manipulation"] == {"enabled": False}
     assert pane.network.height == 600
@@ -193,3 +193,20 @@ def test_graph_data_element_lists_nodes_and_edges(pane):
     assert set(payload["nodes"][0]) == {"id", "label", "kind", "color"}
     assert set(payload["edges"][0]) == {"from", "to", "label", "kind"}
     assert {"from": data.ALICE_IRI, "to": data.ACME_IRI, "label": "schema:worksFor", "kind": "property"} in payload["edges"]
+
+
+def test_summary_text_singular_and_plural():
+    from oold_playground.ui.graph_pane import summary_text
+
+    assert summary_text(1, 0) == "Graph: 1 node, 0 edges"
+    assert summary_text(2, 1) == "Graph: 2 nodes, 1 edge"
+    assert summary_text(4, 3) == "Graph: 4 nodes, 3 edges"
+
+
+def test_legend_lists_documents_and_edge_types(pane):
+    html = pane.legend.object
+    for text in ("Person instance", "Person schema", "Organisation instance", "Organisation schema",
+                 "HasSchema", "Property link"):
+        assert text in html
+    for color in data.DOC_COLORS.values():
+        assert color in html

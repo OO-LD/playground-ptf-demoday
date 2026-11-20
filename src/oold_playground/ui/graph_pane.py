@@ -12,6 +12,7 @@ import json
 import panel as pn
 from panelini.panels.visnetwork import VisNetwork
 
+from .. import data
 from ..core import documents, graph_model
 from ..core.state import PlaygroundState
 from .style import text_color
@@ -30,6 +31,41 @@ NAME_KEY = "schema:name"
 _UNSET = object()  # no detail rendered yet, so that the first render shows the hint
 
 
+def summary_text(nodes: int, edges: int) -> str:
+    """The summary line of the graph with singular and plural."""
+    return f"Graph: {nodes} node{'' if nodes == 1 else 's'}, {edges} edge{'' if edges == 1 else 's'}"
+
+
+LEGEND_DOCUMENTS = (
+    ("Person instance", "person_instance"),
+    ("Person schema", "person_schema"),
+    ("Organisation instance", "organisation_instance"),
+    ("Organisation schema", "organisation_schema"),
+)
+
+
+def legend_html() -> str:
+    """Small legend: the document colors and the two edge types."""
+    swatches = "".join(
+        f'<span style="margin-right:14px;white-space:nowrap"><span style="display:inline-block;width:12px;'
+        f"height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px;background:{data.DOC_COLORS[doc_id]}"
+        f'"></span>{title}</span>'
+        for title, doc_id in LEGEND_DOCUMENTS
+    )
+    edges = (
+        '<span style="margin-right:14px;white-space:nowrap">'
+        '<span style="display:inline-block;width:24px;border-top:2px dashed #555;vertical-align:3px;'
+        'margin-right:4px"></span>HasSchema (instance to its schema)</span>'
+        '<span style="white-space:nowrap">'
+        '<span style="display:inline-block;width:24px;border-top:2px solid #555;vertical-align:3px;'
+        'margin-right:4px"></span>Property link, for example schema:worksFor</span>'
+    )
+    return (
+        '<div id="pl-legend" style="font:13px sans-serif;line-height:1.6;color:#333">'
+        f"<div>{swatches}</div><div>{edges}</div></div>"
+    )
+
+
 def graph_data_html(nodes: list[dict], edges: list[dict]) -> str:
     """Hidden element with the graph content as JSON, a hook for the E2E tests (the canvas does not
     expose it)."""
@@ -43,6 +79,10 @@ def graph_data_html(nodes: list[dict], edges: list[dict]) -> str:
 
 def vis_node(node: dict) -> dict:
     return {**node, "font": {"color": text_color(node["color"])}}
+
+
+def vis_edge(edge: dict) -> dict:
+    return {**edge, "dashes": True} if edge["kind"] == "has_schema" else edge
 
 
 def link_properties(state: PlaygroundState, doc_id: str) -> list[str]:
@@ -96,8 +136,9 @@ class GraphPane:
             height=GRAPH_HEIGHT,
             sizing_mode="stretch_width",
         )
-        self.summary = pn.pane.Markdown("Graph: 0 nodes, 0 edges", margin=(0, 10))
+        self.summary = pn.pane.Markdown(summary_text(0, 0), margin=(0, 10))
         self.message = pn.pane.Markdown("", margin=(0, 10))
+        self.legend = pn.pane.HTML(legend_html(), margin=(0, 10, 5, 10), sizing_mode="stretch_width")
         self.graph_data = pn.pane.HTML(graph_data_html([], []), height=0, margin=0)
         self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
         self.source_select = pn.widgets.Select(name="Source", options=[], sizing_mode="stretch_width")
@@ -123,7 +164,7 @@ class GraphPane:
             margin=0,
         )
         self.view = pn.Column(
-            self.summary, self.message, self.network, self.forms, self.graph_data, sizing_mode="stretch_width", margin=0
+            self.summary, self.message, self.network, self.legend, self.forms, self.graph_data, sizing_mode="stretch_width", margin=0
         )
 
     # events from the graph
@@ -247,9 +288,10 @@ class GraphPane:
         vis_nodes = [vis_node(n) for n in nodes]
         if self.network.nodes != vis_nodes:
             self.network.nodes = vis_nodes
-        if self.network.edges != edges:
-            self.network.edges = edges
-        self.summary.object = f"Graph: {len(nodes)} nodes, {len(edges)} edges"
+        vis_edges = [vis_edge(e) for e in edges]
+        if self.network.edges != vis_edges:
+            self.network.edges = vis_edges
+        self.summary.object = summary_text(len(nodes), len(edges))
         self.graph_data.object = graph_data_html(nodes, edges)
         self.message.object = f"⚠️ {state.graph_message}" if state.graph_message else ""
         self._render_detail(state)

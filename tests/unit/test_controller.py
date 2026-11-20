@@ -30,7 +30,7 @@ def test_initial_render(app):
     assert app.page.link_both.disabled is True
     assert app.page.add_person.disabled and app.page.add_organisation.disabled
     assert app.page.organisation_column.visible is False
-    assert app.graph.summary.object == "Graph: 1 nodes, 0 edges"
+    assert app.graph.summary.object == "Graph: 1 node, 0 edges"
     assert app.editor_cards["person_instance"].editor.value == initial_state().text("person_instance")
 
 
@@ -44,7 +44,7 @@ def test_steps_and_undo_back_to_initial(app):
     assert app.state == initial_state()
     assert app.page.undo.disabled is True
     assert app.editor_cards["person_schema"].editor.value == initial_state().text("person_schema")
-    assert app.graph.summary.object == "Graph: 1 nodes, 0 edges"
+    assert app.graph.summary.object == "Graph: 1 node, 0 edges"
 
 
 def test_repeated_step_adds_no_history(app):
@@ -66,7 +66,7 @@ def test_typing_is_one_history_entry_and_render_echoes_nothing(app):
     editor.param.update(value="id: https://example.org/person/x\nname: Bob\n", decorations=[])
     assert len(app.history) == 1
     assert app.state.text("person_instance").startswith("id: https://example.org/person/x")
-    assert app.graph.summary.object.startswith("Graph: 1 nodes")
+    assert app.graph.summary.object.startswith("Graph: 1 node,")
     press(app.page.undo)
     assert editor.value == initial_state().text("person_instance")
     assert len(app.history) == 0

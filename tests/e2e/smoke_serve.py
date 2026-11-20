@@ -61,26 +61,26 @@ def main() -> int:
                 def click(name: str) -> None:
                     page.get_by_role("button", name=name, exact=True).click()
 
-                expect_graph("Graph: 1 nodes, 0 edges")
+                expect_graph("Graph: 1 node, 0 edges")
                 page.locator(".monaco-editor").first.wait_for(timeout=20000)
                 shot("0-initial")
 
                 click("Insert schema reference")
-                expect_graph("Graph: 2 nodes, 1 edges")
+                expect_graph("Graph: 2 nodes, 1 edge")
                 shot("1-schema-reference")
 
                 page.get_by_text("JSON-LD context snippet").click()
                 page.locator("button:visible", has_text="Copy & insert").first.click()
                 page.get_by_text("JSON-LD context snippet").click()
                 time.sleep(1)
-                expect_graph("Graph: 2 nodes, 1 edges")
+                expect_graph("Graph: 2 nodes, 1 edge")
                 shot("2-context")
 
                 page.get_by_text("JSON Schema snippet").click()
                 page.locator("button:visible", has_text="Copy & insert").first.click()
                 page.get_by_text("JSON Schema snippet").click()
                 time.sleep(1)
-                expect_graph("Graph: 2 nodes, 1 edges")
+                expect_graph("Graph: 2 nodes, 1 edge")
                 shot("3-json-schema")
 
                 click("Add a second node")
