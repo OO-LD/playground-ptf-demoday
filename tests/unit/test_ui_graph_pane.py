@@ -156,3 +156,18 @@ def test_rejected_edit_message_is_shown(pane):
     assert error
     pane.render(state)
     assert pane.message.object.startswith("⚠️")
+
+
+def test_detail_shows_hint_on_first_render(pane):
+    pane.clear_selection()
+    pane.render(initial_state())
+    assert "Click a node" in pane.detail[0].object
+
+
+def test_detail_shows_hint_again_after_selected_node_is_cleared(pane):
+    pane.render(linked_state())
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI], "edges": []})
+    assert pane._fields
+    pane.clear_selection()
+    pane.render(initial_state())
+    assert "Click a node" in pane.detail[0].object

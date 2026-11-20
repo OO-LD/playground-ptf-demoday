@@ -24,6 +24,7 @@ OPTIONS = {
     },
 }
 NAME_KEY = "schema:name"
+_UNSET = object()  # no detail rendered yet, so that the first render shows the hint
 
 
 def vis_node(node: dict) -> dict:
@@ -83,7 +84,7 @@ class GraphPane:
         self._nodes: list[dict] = []
         self._edges: list[dict] = []
         self._selected: str | None = None
-        self._detail_signature = None
+        self._detail_signature = _UNSET
         self._fields: dict[str, tuple[pn.widgets.TextInput, object]] = {}
 
         self.network = VisNetwork(
@@ -148,6 +149,10 @@ class GraphPane:
                 self._on_edits(
                     [{"type": "delete_link", "source_doc_id": source["doc_id"], "property_key": edge["property"]}]
                 )
+
+    def clear_selection(self) -> None:
+        """Forget the clicked node, so that the next render shows the hint (used by Reset)."""
+        self._selected = None
 
     # forms
 

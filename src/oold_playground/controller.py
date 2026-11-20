@@ -90,6 +90,7 @@ class Controller:
     def reset(self) -> None:
         self.state = initial_state()
         self.history.clear()
+        self.graph.clear_selection()
         self.render()
 
     def render(self) -> None:

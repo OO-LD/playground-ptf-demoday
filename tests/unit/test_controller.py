@@ -135,3 +135,11 @@ def test_apply_node_details_changes_document(app):
     app.graph._apply_clicked()
     assert "Alicia" in app.state.text("person_instance")
     assert "Alicia" in {n["label"] for n in app.graph.network.nodes}
+
+
+def test_reset_shows_the_node_details_hint(app):
+    run_steps(app)
+    app.graph.network.handle_network_event("click", {"nodes": [data.ALICE_IRI], "edges": []})
+    assert app.graph._fields
+    press(app.page.reset)
+    assert "Click a node" in app.graph.detail[0].object
