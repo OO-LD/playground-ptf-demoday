@@ -38,6 +38,8 @@ def test_render_sets_nodes_edges_and_summary(pane):
     assert pane.summary.object == f"Graph: {len(nodes)} nodes, {len(edges)} edges"
     assert pane.network.options["manipulation"] == {"enabled": False}
     assert pane.network.height == 600
+    pane.set_height(700)
+    assert pane.network.height == 700
 
 
 def test_rendering_does_not_report_edits(pane):
@@ -210,3 +212,13 @@ def test_legend_lists_documents_and_edge_types(pane):
         assert text in html
     for color in data.DOC_COLORS.values():
         assert color in html
+
+
+def test_network_javascript_fits_the_view_after_changes():
+    assert pane_esm_patched()
+
+
+def pane_esm_patched() -> bool:
+    from oold_playground.ui.graph_pane import FitVisNetwork
+
+    return FitVisNetwork._esm.count("r.network.fit(") == 2

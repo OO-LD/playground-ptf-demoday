@@ -20,13 +20,40 @@ from .style import text_color
 GRAPH_HEIGHT = 600
 OPTIONS = {
     "manipulation": {"enabled": False},
-    "nodes": {"shape": "box", "margin": 10},
-    "edges": {"font": {"size": 12, "align": "top"}, "smooth": True},
+    "nodes": {"shape": "box", "margin": 14, "font": {"size": 22}, "borderWidth": 2},
+    "edges": {
+        "font": {"size": 18, "align": "top", "strokeWidth": 4, "strokeColor": "#ffffff"},
+        "smooth": True,
+        "width": 2,
+        "arrows": {"to": {"scaleFactor": 1.2}},
+    },
     "physics": {
-        "barnesHut": {"springLength": 180},
+        "barnesHut": {"springLength": 230},
         "stabilization": {"enabled": True, "iterations": 200, "fit": True},
     },
 }
+
+# The panelini component never fits the view after a change of nodes or edges. This patch of its
+# JavaScript fits the view some times after each change, while the layout settles.
+_FIT = "[150, 500, 1100, 2200].forEach(ms => setTimeout(() => r.network && r.network.fit({animation: {duration: 250}}), ms))"
+_PATCHES = (
+    ('r.setNodes(t.get("nodes"))', f'r.setNodes(t.get("nodes")), {_FIT}'),
+    ('r.setEdges(t.get("edges"))', f'r.setEdges(t.get("edges")), {_FIT}'),
+)
+
+
+def _patched_esm(esm: str) -> str:
+    for old, new in _PATCHES:
+        if esm.count(old) != 1:
+            raise RuntimeError(f"VisNetwork JavaScript changed, cannot add the fit patch: {old}")
+        esm = esm.replace(old, new)
+    return esm
+
+
+class FitVisNetwork(VisNetwork):
+    """VisNetwork that fits the view after each change of nodes or edges."""
+
+    _esm = _patched_esm(VisNetwork._esm)
 NAME_KEY = "schema:name"
 _UNSET = object()  # no detail rendered yet, so that the first render shows the hint
 
@@ -127,7 +154,7 @@ class GraphPane:
         self._detail_signature = _UNSET
         self._fields: dict[str, tuple[pn.widgets.TextInput, object]] = {}
 
-        self.network = VisNetwork(
+        self.network = FitVisNetwork(
             nodes=[],
             edges=[],
             options=OPTIONS,
@@ -191,6 +218,10 @@ class GraphPane:
                 self._on_edits(
                     [{"type": "delete_link", "source_doc_id": source["doc_id"], "property_key": edge["property"]}]
                 )
+
+    def set_height(self, height: int) -> None:
+        if self.network.height != height:
+            self.network.height = height
 
     def clear_selection(self) -> None:
         """Forget the clicked node, so that the next render shows the hint (used by Reset)."""

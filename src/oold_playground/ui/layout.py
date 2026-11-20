@@ -5,13 +5,41 @@ import panel as pn
 from .. import data
 from ..core import actions, validation
 from ..core.state import STEP_SECOND_NODE, PlaygroundState
-from .editor_card import EditorCard, validation_result
+from .editor_card import EditorCard, editor_height, validation_result
 from .graph_pane import GraphPane
 from .snippet_card import SnippetCard
 from .style import badge_html
 
 LEFT_CSS = ":host { flex: 3 1 0; min-width: 480px; }"
 RIGHT_CSS = ":host { flex: 2 1 0; min-width: 480px; }"
+
+
+# Rough heights in pixels of the parts of the left column, to match the graph height to it
+CARD_HEIGHT = 50  # a collapsed card with its margins
+CARD_EXTRA = 100  # format switch and validation line of an expanded editor card
+STEP_ROW_HEIGHT = 45
+# Space of the right column besides the graph: buttons, summary, legend, forms
+RIGHT_OVERHEAD = 400
+MIN_GRAPH_HEIGHT, MAX_GRAPH_HEIGHT = 480, 760
+
+
+def _column_height(state: PlaygroundState, doc_ids) -> int:
+    total = 0
+    for doc_id in doc_ids:
+        if doc_id not in state.visible_editors:
+            continue
+        total += CARD_HEIGHT
+        if doc_id in state.expanded_editors:
+            total += CARD_EXTRA + editor_height(state.text(doc_id))
+    return total
+
+
+def graph_height(state: PlaygroundState) -> int:
+    """Graph height that matches the height of the left column (estimated from the state)."""
+    person = _column_height(state, data.DOC_IDS[:2]) + STEP_ROW_HEIGHT + 2 * CARD_HEIGHT
+    organisation = _column_height(state, data.DOC_IDS[2:])
+    left = STEP_ROW_HEIGHT + max(person, organisation)
+    return max(MIN_GRAPH_HEIGHT, min(MAX_GRAPH_HEIGHT, left - RIGHT_OVERHEAD + 330))
 
 
 def _numbered(number, widget) -> pn.Row:
@@ -48,6 +76,7 @@ class Page:
         self.add_person = button("Add more Persons", lambda: on_add_example("person"))
         self.add_organisation = button("Add more Organisations", lambda: on_add_example("organisation"))
 
+        self.graph = graph
         top_row = pn.Row(
             _numbered(4, self.second_node),
             _numbered(4, self.link_both),
@@ -105,4 +134,5 @@ class Page:
         can_add = actions.can_add_examples(state)
         self.add_person.disabled = not can_add or actions.next_example_number(state, "person") is None
         self.add_organisation.disabled = not can_add or actions.next_example_number(state, "organisation") is None
+        self.graph.set_height(graph_height(state))
         self.organisation_column.visible = any(i in state.visible_editors for i in data.DOC_IDS[2:])
