@@ -77,7 +77,7 @@ def test_reset_restores_the_initial_state(pg):
     initial = state(pg)
     pg.run_steps(4)
     pg.click_node(YELLOW)  # a selected node: Reset shows the hint again
-    assert pg.detail_value("name") == "Alice"
+    assert pg.detail_value("name (schema:name)") == "Alice"
     pg.click("Add more Persons")
     pg.expect_graph(5, 5)
     assert pg.is_enabled("Undo")

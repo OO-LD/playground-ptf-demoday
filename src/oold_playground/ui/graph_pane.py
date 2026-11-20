@@ -229,7 +229,8 @@ class GraphPane:
             return
         body = [pn.pane.Markdown(f"**{node['label']}** ({node['kind']})", margin=(0, 10))]
         for compact, value in node["details"].items():
-            title = "name" if compact == NAME_KEY else compact
+            key = detail_key(state, node["doc_id"], compact)
+            title = compact if key is None or key == compact else f"{key} ({compact})"
             field = pn.widgets.TextInput(name=title, value=str(value), sizing_mode="stretch_width")
             self._fields[compact] = (field, value)
             body.append(field)

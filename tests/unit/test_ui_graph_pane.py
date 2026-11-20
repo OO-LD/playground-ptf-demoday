@@ -53,6 +53,12 @@ def test_click_on_instance_node_shows_editable_details(pane):
     assert pane.edits == []
 
 
+def test_detail_labels_show_key_and_compact_iri(pane):
+    pane.render(linked_state())
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI], "edges": []})
+    assert [pane._fields[c][0].name for c in pane._fields] == ["name (schema:name)", "email (schema:email)"]
+
+
 def test_click_on_schema_node_is_read_only(pane):
     pane.render(linked_state())
     pane.network.handle_network_event("click", {"nodes": [data.PERSON_SCHEMA_IRI]})

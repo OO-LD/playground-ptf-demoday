@@ -7,7 +7,7 @@ def test_rename_in_graph_changes_editor(pg):
     pg.run_steps(2)
     pg.wait_sources(["Alice"])
     pg.click_node(YELLOW)
-    assert pg.detail_value("name") == "Alice"
+    assert pg.detail_value("name (schema:name)") == "Alice"
     pg.card("Node details").get_by_label("name", exact=True).fill("Alicia")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
 
@@ -31,5 +31,5 @@ def test_rename_in_editor_changes_node_label(pg):
     # the label is shown in the "Add link" source options and in the node details
     pg.wait_sources(["Zed"])
     pg.click_node(YELLOW)
-    assert pg.detail_value("name") == "Zed"
+    assert pg.detail_value("name (schema:name)") == "Zed"
     assert pg.graph() == (2, 1)

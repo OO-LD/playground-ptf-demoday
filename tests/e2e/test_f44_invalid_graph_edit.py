@@ -17,7 +17,7 @@ def test_invalid_graph_edit_is_rejected_with_reason(pg):
     before = pg.text(PERSON_INSTANCE)
 
     pg.click_node(YELLOW)
-    assert pg.detail_value("name") == "Alice"
+    assert pg.detail_value("name (schema:name)") == "Alice"
     pg.card("Node details").get_by_label("name", exact=True).fill("")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
 
