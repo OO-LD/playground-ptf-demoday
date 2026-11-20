@@ -256,6 +256,16 @@ class Playground:
         """Options of "Source" in the "Add link" form: the labels of the entity nodes."""
         return self.card("Add link").get_by_label("Source", exact=True).locator("option").all_inner_texts()
 
+    def wait_sources(self, expected: list[str], timeout: float = 15.0) -> None:
+        end = time.time() + timeout
+        last: list[str] = []
+        while time.time() < end:
+            last = self.link_sources()
+            if last == expected:
+                return
+            time.sleep(0.1)
+        raise AssertionError(f'"Add link" sources {last} != {expected}')
+
     def message(self) -> str:
         """The message line of the graph pane (empty when none)."""
         texts = self.page.get_by_text(re.compile(r"^⚠️")).all_inner_texts()
