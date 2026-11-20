@@ -93,7 +93,7 @@ def test_reset_after_undo_and_graph_edit(pg):
     initial = state(pg)
     pg.run_steps(2)
     pg.click_node(YELLOW)
-    pg.card("Node details").get_by_label("name", exact=True).fill("Alicia")
+    pg.card("Node details").get_by_label("name (schema:name)", exact=True).fill("Alicia")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
     pg.wait_text(PERSON_INSTANCE, lambda t: "name: Alicia" in t)
     pg.click("Undo")
