@@ -129,3 +129,31 @@ def test_snippet_card_button_calls_insert_and_disables_on_syntax_error():
 def test_editor_has_sticky_scroll_disabled():
     card, _ = make_card()
     assert card.editor.options["stickyScroll"] == {"enabled": False}
+
+
+def test_editor_card_header_uses_document_color():
+    """F-04: the header background is the document color, the text color is readable on it."""
+    from oold_playground import data
+    from oold_playground.ui.style import text_color
+
+    for doc_id, color in data.DOC_COLORS.items():
+        card, _ = make_card(doc_id)
+        assert card.card.header_background == color
+        assert card.card.header_color == text_color(color)
+
+
+def test_step_badges_of_the_page():
+    """F-03: badges 1 to 3 and badge 4 twice ("Add a second node" and "Link both")."""
+    import re
+
+    import panel as pn
+
+    from oold_playground.controller import Controller
+
+    view = Controller().view
+    numbers = [
+        int(re.search(r">(\d+)</span>", pane.object).group(1))
+        for pane in view.select(pn.pane.HTML)
+        if "border-radius:13px" in str(pane.object)
+    ]
+    assert sorted(numbers) == [1, 2, 3, 4, 4]

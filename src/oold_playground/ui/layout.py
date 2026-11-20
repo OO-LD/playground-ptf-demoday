@@ -50,7 +50,7 @@ class Page:
 
         top_row = pn.Row(
             _numbered(4, self.second_node),
-            self.link_both,
+            _numbered(4, self.link_both),
             pn.Spacer(sizing_mode="stretch_width"),
             self.undo,
             self.reset,
