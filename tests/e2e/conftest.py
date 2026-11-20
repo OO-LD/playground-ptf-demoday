@@ -1,0 +1,219 @@
+"""Fixtures and helpers of the E2E tests: the built `dist/` is served under a sub-path and opened
+in headless Chromium."""
+
+import re
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "build"))
+from static_server import StaticServer  # noqa: E402
+
+ACTION_TIMEOUT = 15_000
+READY_TIMEOUT = 60_000
+# Known Panel error without visible effect (PLAN section 5)
+KNOWN_PAGE_ERRORS = ("e is not a function",)
+
+YELLOW, BLUE, PURPLE, ORANGE = "e6c300", "1f5fd6", "7a5c8c", "f07800"
+RED, GREEN = "d00000", "008000"
+
+PERSON_INSTANCE = "Person instance"
+PERSON_SCHEMA = "Person schema"
+ORG_INSTANCE = "Organisation instance"
+ORG_SCHEMA = "Organisation schema"
+CONTEXT_SNIPPET = "JSON-LD context snippet"
+SCHEMA_SNIPPET = "JSON Schema snippet"
+
+# Text and color blocks (decorations with class pl-deco-<hex>) of the Monaco model of one editor
+_EDITOR_JS = """el => {
+  const ed = monaco.editor.getEditors().find(e => e.getContainerDomNode().contains(el));
+  const m = ed.getModel();
+  const decos = m.getAllDecorations()
+    .filter(d => /pl-deco-/.test(d.options.inlineClassName || ''))
+    .map(d => ({cls: d.options.inlineClassName, start: d.range.startLineNumber, end: d.range.endLineNumber}));
+  return {value: m.getValue(), decos};
+}"""
+
+# Centroid of the pixels of the graph canvas that have exactly the given fill color
+_PIXELS_JS = """(rgb) => {
+  const c = [...document.querySelectorAll('canvas')].find(c => c.closest('.vis-network'));
+  if (!c) return null;
+  const w = c.width, h = c.height;
+  const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let n = 0, sx = 0, sy = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2] && d[i + 3] > 250) {
+      const p = i / 4; sx += p % w; sy += Math.floor(p / w); n++;
+    }
+  }
+  return n ? {x: sx / n, y: sy / n, n, scale: w / c.getBoundingClientRect().width} : null;
+}"""
+
+COPY_INSERT = "button:has-text('Copy & insert')"
+
+
+class Playground:
+    """Helpers around one open playground page."""
+
+    def __init__(self, page, load_seconds):
+        self.page = page
+        self.load_seconds = load_seconds
+
+    # graph
+
+    def graph_line(self) -> str:
+        return self.page.get_by_text(re.compile(r"^Graph: \d+ nodes, \d+ edges$")).first.inner_text().strip()
+
+    def graph(self) -> tuple[int, int]:
+        nodes, edges = re.findall(r"\d+", self.graph_line())
+        return int(nodes), int(edges)
+
+    def expect_graph(self, nodes: int, edges: int, timeout: int = ACTION_TIMEOUT) -> None:
+        self.page.get_by_text(f"Graph: {nodes} nodes, {edges} edges", exact=True).wait_for(timeout=timeout)
+
+    def node_center(self, color_hex: str):
+        rgb = [int(color_hex[i : i + 2], 16) for i in (0, 2, 4)]
+        info = self.page.evaluate(_PIXELS_JS, rgb)
+        if not info:
+            return None
+        box = self.page.locator(".vis-network canvas").first.bounding_box()
+        return box["x"] + info["x"] / info["scale"], box["y"] + info["y"] / info["scale"]
+
+    def click_node(self, color_hex: str) -> None:
+        """Click the node with the fill color color_hex, after the layout has stopped moving."""
+        last = None
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            now = self.node_center(color_hex)
+            if now and last and abs(now[0] - last[0]) < 1 and abs(now[1] - last[1]) < 1:
+                self.page.mouse.click(*now)
+                return
+            last = now
+            time.sleep(0.4)
+        raise AssertionError(f"node with color {color_hex} not found or still moving")
+
+    def node_details(self) -> str:
+        return self.card("Node details").inner_text()
+
+    # cards and editors
+
+    def card(self, title: str):
+        return self.page.locator(".bk-panel-models-layout-Card", has=self.page.get_by_text(title)).first
+
+    def card_expanded(self, title: str) -> bool:
+        """Expanded when the content of the card (editor or snippet button) is visible."""
+        content = self.card(title).locator(f".monaco-editor, {COPY_INSERT}")
+        return content.count() > 0 and content.first.is_visible()
+
+    def card_shown(self, title: str) -> bool:
+        """The card header is visible."""
+        header = self.page.get_by_text(title)
+        return header.count() > 0 and header.first.is_visible()
+
+    def expand(self, title: str) -> None:
+        if not self.card_expanded(title):
+            self.page.get_by_text(title).first.click()
+            self.card(title).locator(f".monaco-editor, {COPY_INSERT}").first.wait_for(state="visible")
+
+    def collapse(self, title: str) -> None:
+        if self.card_expanded(title):
+            self.page.get_by_text(title).first.click()
+
+    def editor(self, title: str) -> dict:
+        """Text and color blocks of the card editor, read from the Monaco model (includes lines
+        that Monaco does not render because they are scrolled out)."""
+        return self.card(title).locator(".monaco-editor").first.evaluate(_EDITOR_JS)
+
+    def text(self, title: str) -> str:
+        return self.editor(title)["value"]
+
+    def blocks(self, title: str) -> list[tuple[str, int, int]]:
+        """Color blocks as (color hex, start line, end line), sorted by start line."""
+        decos = self.editor(title)["decos"]
+        return sorted((d["cls"].removeprefix("pl-deco-"), d["start"], d["end"]) for d in decos)
+
+    def validation(self, title: str) -> str:
+        """The validation line of the card: the last line that starts with a result symbol."""
+        lines = [ln.strip() for ln in self.card(title).inner_text().splitlines() if ln.strip()]
+        for ln in reversed(lines):
+            if re.match(r"^(✅|❌|ℹ️)", ln):
+                return ln
+        raise AssertionError(f"no validation line in card {title!r}: {lines[-3:]}")
+
+    def wait_validation(self, title: str, pattern: str, timeout: float = 15.0) -> str:
+        end = time.time() + timeout
+        last = ""
+        while time.time() < end:
+            try:
+                last = self.validation(title)
+            except AssertionError as error:
+                last = str(error)
+            if re.search(pattern, last):
+                return last
+            time.sleep(0.1)
+        raise AssertionError(f"validation line of {title!r} did not match {pattern!r}, last: {last}")
+
+    def wait_text(self, title: str, predicate, timeout: float = 15.0) -> str:
+        end = time.time() + timeout
+        value = ""
+        while time.time() < end:
+            value = self.text(title)
+            if predicate(value):
+                return value
+            time.sleep(0.1)
+        raise AssertionError(f"text of editor {title!r} did not match, last:\n{value}")
+
+    def click(self, name: str) -> None:
+        self.page.get_by_role("button", name=name, exact=True).click()
+
+    def copy_insert(self, snippet_title: str) -> None:
+        """Expand the snippet card and click its "Copy & insert" button."""
+        self.expand(snippet_title)
+        self.card(snippet_title).get_by_role("button", name="Copy & insert").click()
+
+    def is_enabled(self, name: str) -> bool:
+        return self.page.get_by_role("button", name=name, exact=True).is_enabled()
+
+    def settle(self, seconds: float = 1.0) -> None:
+        """Wait for a pending Python round trip. Only for 'nothing changes' checks."""
+        time.sleep(seconds)
+
+
+@pytest.fixture(scope="session")
+def dist_server():
+    dist = ROOT / "dist"
+    assert (dist / "index.html").exists(), "dist/ is not built: uv run python build/build.py --offline"
+    with StaticServer(dist) as server:
+        yield server
+
+
+@pytest.fixture(scope="session")
+def browser():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        yield browser
+        browser.close()
+
+
+@pytest.fixture
+def pg(browser, dist_server):
+    """A fresh playground page, loaded and marked ready (hidden element #pl-ready). Page errors
+    other than the known Panel error fail the test."""
+    context = browser.new_context(viewport={"width": 1600, "height": 1000})
+    context.set_default_timeout(ACTION_TIMEOUT)
+    page = context.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start = time.perf_counter()
+    page.goto(dist_server.url + "index.html", timeout=READY_TIMEOUT)
+    page.locator('#pl-ready[data-state="ready"]').wait_for(state="attached", timeout=READY_TIMEOUT)
+    seconds = time.perf_counter() - start
+    page.locator(".monaco-editor").first.wait_for(timeout=ACTION_TIMEOUT)
+    yield Playground(page, seconds)
+    context.close()
+    unexpected = [e for e in errors if not any(k in e for k in KNOWN_PAGE_ERRORS)]
+    assert not unexpected, f"page errors: {unexpected}"
