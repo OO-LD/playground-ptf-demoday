@@ -163,3 +163,17 @@ def test_snippet_text_is_in_a_light_box_with_the_block_color():
     for snippet_id, color in (("context", "#d00000"), ("json_schema", "#008000")):
         html = SnippetCard(snippet_id, lambda _: None).card[0].object
         assert f"color:{color}" in html and "background:#f6f8fa" in html
+
+
+def test_editor_height_follows_the_content_between_6_and_18_lines():
+    from oold_playground.ui.editor_card import EDITOR_PADDING, LINE_HEIGHT, editor_height
+
+    assert editor_height("a\nb\n") == 6 * LINE_HEIGHT + EDITOR_PADDING
+    assert editor_height("\n".join("x" * 10 for _ in range(10))) == 10 * LINE_HEIGHT + EDITOR_PADDING
+    assert editor_height("\n".join("x" * 10 for _ in range(100))) == 18 * LINE_HEIGHT + EDITOR_PADDING
+
+
+def test_render_sets_the_editor_height_from_the_text():
+    card, _ = make_card("organisation_schema")
+    card.render(actions.add_second_node(initial_state()))
+    assert card.editor.height > 6 * 19 + 10

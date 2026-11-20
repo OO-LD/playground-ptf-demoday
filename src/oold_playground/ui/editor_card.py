@@ -19,6 +19,17 @@ FORMATS = {"YAML": "yaml", "JSON": "json"}
 EDITOR_OPTIONS = {"stickyScroll": {"enabled": False}}
 
 
+LINE_HEIGHT = 19  # pixels of one Monaco line at the default font size
+MIN_LINES, MAX_LINES = 6, 18
+EDITOR_PADDING = 10
+
+
+def editor_height(text: str) -> int:
+    """Editor height in pixels: follows the number of lines, between MIN_LINES and MAX_LINES."""
+    lines = max(len(text.splitlines()), 1)
+    return min(max(lines, MIN_LINES), MAX_LINES) * LINE_HEIGHT + EDITOR_PADDING
+
+
 def validation_result(state: PlaygroundState, doc_id: str) -> validation.Result:
     """Validation of one editor document (SPEC 7.3)."""
     text, fmt = state.text(doc_id), state.fmt(doc_id)
@@ -49,13 +60,13 @@ class EditorCard:
     `render(state)` sets the widgets from the state and calls none of these callbacks.
     """
 
-    def __init__(self, doc_id: str, on_edit, on_format, on_toggle, height: int = 240):
+    def __init__(self, doc_id: str, on_edit, on_format, on_toggle, height: int | None = None):
         self.doc_id = doc_id
         self._on_edit, self._on_format, self._on_toggle = on_edit, on_format, on_toggle
         self._rendering = False
         color = data.DOC_COLORS[doc_id]
         self.editor = DecoratedMonacoEditor(
-            value="", language="yaml", decorations=[], height=height, sizing_mode="stretch_width",
+            value="", language="yaml", decorations=[], height=height or editor_height(""), sizing_mode="stretch_width",
             options=EDITOR_OPTIONS,
         )
         self.format_switch = pn.widgets.RadioButtonGroup(
@@ -107,6 +118,9 @@ class EditorCard:
             blocks = to_widget_blocks(state.blocks(self.doc_id))
             if self.editor.decorations != blocks:
                 updates["decorations"] = blocks
+            height = editor_height(state.text(self.doc_id))
+            if self.editor.height != height:
+                updates["height"] = height
             if self.editor.language != fmt:
                 updates["language"] = fmt
             if updates:
