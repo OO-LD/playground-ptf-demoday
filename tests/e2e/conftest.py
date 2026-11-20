@@ -330,7 +330,7 @@ def open_playground(browser, dist_server, offline: bool = False):
         context.route("**/*", route)
     page = context.new_page()
     errors: list[str] = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("pageerror", lambda e: errors.append(f"{e} | {(e.stack or '')[:700]}"))
     start = time.perf_counter()
     page.goto(dist_server.url + "index.html", timeout=READY_TIMEOUT)
     page.locator('#pl-ready[data-state="ready"]').wait_for(state="attached", timeout=READY_TIMEOUT)
