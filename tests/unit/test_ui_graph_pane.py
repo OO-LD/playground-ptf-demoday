@@ -177,3 +177,19 @@ def test_detail_shows_hint_again_after_selected_node_is_cleared(pane):
     pane.clear_selection()
     pane.render(initial_state())
     assert "Click a node" in pane.detail[0].object
+
+
+def test_graph_data_element_lists_nodes_and_edges(pane):
+    import html
+    import json
+
+    state = linked_state()
+    pane.render(state)
+    raw = pane.graph_data.object
+    assert 'id="pl-graph-data"' in raw and 'style="display:none"' in raw
+    payload = json.loads(html.unescape(raw.split('data-graph="', 1)[1].split('"', 1)[0]))
+    nodes, edges = graph_model.build(state)
+    assert [n["id"] for n in payload["nodes"]] == [n["id"] for n in nodes]
+    assert set(payload["nodes"][0]) == {"id", "label", "kind", "color"}
+    assert set(payload["edges"][0]) == {"from", "to", "label", "kind"}
+    assert {"from": data.ALICE_IRI, "to": data.ACME_IRI, "label": "schema:worksFor", "kind": "property"} in payload["edges"]

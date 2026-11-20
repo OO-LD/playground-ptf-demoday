@@ -1,5 +1,7 @@
 """AC 2: step 1."""
 
+from oold_playground import data
+
 from conftest import BLUE, PERSON_INSTANCE, PERSON_SCHEMA
 
 
@@ -16,4 +18,7 @@ def test_schema_reference(pg):
 
     assert pg.card_expanded(PERSON_SCHEMA)
     assert pg.graph() == (2, 1)
+    assert pg.wait_graph_data(lambda g: len(g["edges"]) == 1)["edges"] == [
+        {"from": data.ALICE_IRI, "to": data.PERSON_SCHEMA_IRI, "label": "HasSchema", "kind": "has_schema"}
+    ]
     assert pg.validation(PERSON_INSTANCE).startswith("✅")

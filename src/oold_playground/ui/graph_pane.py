@@ -6,6 +6,9 @@ Every graph action is reported as a list of graph edits (see core/graph_model.py
 changes the graph itself except through `render(state)`.
 """
 
+import html
+import json
+
 import panel as pn
 from panelini.panels.visnetwork import VisNetwork
 
@@ -25,6 +28,17 @@ OPTIONS = {
 }
 NAME_KEY = "schema:name"
 _UNSET = object()  # no detail rendered yet, so that the first render shows the hint
+
+
+def graph_data_html(nodes: list[dict], edges: list[dict]) -> str:
+    """Hidden element with the graph content as JSON, a hook for the E2E tests (the canvas does not
+    expose it)."""
+    graph = {
+        "nodes": [{k: n[k] for k in ("id", "label", "kind", "color")} for n in nodes],
+        "edges": [{k: e[k] for k in ("from", "to", "label", "kind")} for e in edges],
+    }
+    payload = html.escape(json.dumps(graph, sort_keys=True), quote=True)
+    return f'<div id="pl-graph-data" style="display:none" data-graph="{payload}"></div>'
 
 
 def vis_node(node: dict) -> dict:
@@ -84,6 +98,7 @@ class GraphPane:
         )
         self.summary = pn.pane.Markdown("Graph: 0 nodes, 0 edges", margin=(0, 10))
         self.message = pn.pane.Markdown("", margin=(0, 10))
+        self.graph_data = pn.pane.HTML(graph_data_html([], []), height=0, margin=0)
         self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
         self.source_select = pn.widgets.Select(name="Source", options=[], sizing_mode="stretch_width")
         self.property_select = pn.widgets.Select(name="Property", options=[], sizing_mode="stretch_width")
@@ -108,7 +123,7 @@ class GraphPane:
             margin=0,
         )
         self.view = pn.Column(
-            self.summary, self.message, self.network, self.forms, sizing_mode="stretch_width", margin=0
+            self.summary, self.message, self.network, self.forms, self.graph_data, sizing_mode="stretch_width", margin=0
         )
 
     # events from the graph
@@ -235,6 +250,7 @@ class GraphPane:
         if self.network.edges != edges:
             self.network.edges = edges
         self.summary.object = f"Graph: {len(nodes)} nodes, {len(edges)} edges"
+        self.graph_data.object = graph_data_html(nodes, edges)
         self.message.object = f"⚠️ {state.graph_message}" if state.graph_message else ""
         self._render_detail(state)
 

@@ -1,6 +1,7 @@
 """Fixtures and helpers of the E2E tests: the built `dist/` is served under a sub-path and opened
 in headless Chromium."""
 
+import json
 import os
 import re
 import sys
@@ -74,6 +75,30 @@ class Playground:
 
     def expect_graph(self, nodes: int, edges: int, timeout: int = ACTION_TIMEOUT) -> None:
         self.page.get_by_text(f"Graph: {nodes} nodes, {edges} edges", exact=True).wait_for(timeout=timeout)
+
+    def graph_data(self) -> dict:
+        """Nodes (id, label, kind, color) and edges (from, to, label, kind) of the graph, read from
+        the hidden element #pl-graph-data of the graph pane."""
+        raw = self.page.locator("#pl-graph-data").get_attribute("data-graph")
+        return json.loads(raw)
+
+    def wait_graph_data(self, predicate, timeout: float = 15.0) -> dict:
+        end = time.time() + timeout
+        last: dict = {}
+        while time.time() < end:
+            try:
+                last = self.graph_data()
+                if predicate(last):
+                    return last
+            except Exception:  # the element is being re-rendered
+                pass
+            time.sleep(0.1)
+        raise AssertionError(f"graph data did not match, last: {last}")
+
+    def edges(self, kind: str | None = None) -> list[dict]:
+        """Edges of the graph data, sorted, optionally only the ones of the kind."""
+        edges = self.graph_data()["edges"]
+        return sorted((e for e in edges if kind in (None, e["kind"])), key=lambda e: (e["from"], e["to"], e["label"]))
 
     def node_center(self, color_hex: str):
         rgb = [int(color_hex[i : i + 2], 16) for i in (0, 2, 4)]

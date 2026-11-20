@@ -1,5 +1,7 @@
 """AC 5: step 4, "Add a second node"."""
 
+from oold_playground import data
+
 from conftest import ORG_INSTANCE, ORG_SCHEMA
 
 
@@ -12,3 +14,9 @@ def test_second_node(pg):
     assert pg.card_shown(ORG_SCHEMA)
     assert "name:" in pg.text(ORG_INSTANCE)
     assert pg.text(ORG_SCHEMA).strip()
+    graph = pg.wait_graph_data(lambda g: len(g["edges"]) == 2)
+    assert len(graph["nodes"]) == 4
+    assert pg.edges() == [
+        {"from": data.ACME_IRI, "to": data.ORGANISATION_SCHEMA_IRI, "label": "HasSchema", "kind": "has_schema"},
+        {"from": data.ALICE_IRI, "to": data.PERSON_SCHEMA_IRI, "label": "HasSchema", "kind": "has_schema"},
+    ]

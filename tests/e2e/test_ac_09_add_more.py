@@ -1,5 +1,7 @@
 """AC 9: "Add more Persons" and "Add more Organisations"."""
 
+from oold_playground import data
+
 PERSONS, ORGANISATIONS = "Add more Persons", "Add more Organisations"
 
 
@@ -22,6 +24,14 @@ def test_add_more_persons_and_organisations(pg):
         assert pg.is_enabled(PERSONS) == (clicks < 5)
     nodes, edges = pg.graph()
     assert (nodes, edges) == (9, 13)
+    pg.wait_graph_data(lambda g: len(g["edges"]) == 13)
+    graph = pg.graph_data()
+    labels = {n["id"]: n["label"] for n in graph["nodes"]}
+    works_for = [e for e in pg.edges("property") if e["label"] == "schema:worksFor"]
+    assert all(e["to"] == data.ACME_IRI for e in works_for)
+    persons = [n["id"] for n in graph["nodes"] if n["kind"] in ("instance", "example") and n["color"] == "#e6c300"]
+    assert len(persons) == 6, labels
+    assert sorted(e["from"] for e in works_for) == sorted(persons)
 
     # each organisation: one node and the HasSchema edge, no worksFor edge
     for clicks in range(1, 6):

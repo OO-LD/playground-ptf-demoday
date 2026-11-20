@@ -1,6 +1,12 @@
 """AC 6: step 4, "Link both"."""
 
-from conftest import CONTEXT_SNIPPET, PERSON_INSTANCE, PERSON_SCHEMA, SCHEMA_SNIPPET
+from oold_playground import data
+
+from conftest import BLUE, CONTEXT_SNIPPET, GREEN, PERSON_INSTANCE, PERSON_SCHEMA, RED, SCHEMA_SNIPPET
+
+
+def color_at(blocks, line):
+    return [color for color, start, end in blocks if start <= line <= end]
 
 
 def test_link_both(pg):
@@ -19,6 +25,19 @@ def test_link_both(pg):
     assert "schema:worksFor" in schema
     instance = pg.wait_text(PERSON_INSTANCE, lambda t: "works_for" in t)
     assert "works_for: https://example.org/org/acme" in instance
-    # The edge schema:worksFor from Alice to ACME is one more edge (4 nodes, 3 edges). Its label and
-    # direction are drawn on the canvas and are checked by the unit tests of the graph model.
     assert pg.graph() == (4, 3)
+    pg.wait_graph_data(lambda g: len(g["edges"]) == 3)
+    assert pg.edges("property") == [
+        {"from": data.ALICE_IRI, "to": data.ACME_IRI, "label": "schema:worksFor", "kind": "property"}
+    ]
+
+    # the blocks that "Link both" inserts: red (context) and green (properties) in the Person
+    # schema, blue in the Person instance
+    schema_lines = schema.splitlines()
+    works_for = [i + 1 for i, line in enumerate(schema_lines) if line.strip().startswith("works_for:")]
+    assert len(works_for) == 2, schema
+    blocks = pg.blocks(PERSON_SCHEMA)
+    assert color_at(blocks, works_for[0]) == [RED], blocks
+    assert color_at(blocks, works_for[1]) == [GREEN], blocks
+    line = next(i + 1 for i, text in enumerate(instance.splitlines()) if text.startswith("works_for:"))
+    assert color_at(pg.blocks(PERSON_INSTANCE), line) == [BLUE]
