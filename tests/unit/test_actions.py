@@ -2,6 +2,7 @@ from oold_playground import data
 from oold_playground.core import actions as a
 from oold_playground.core import documents as d
 from oold_playground.core import graph_model as gm
+from oold_playground.core import linked_data
 from oold_playground.core import validation
 from oold_playground.core.history import History
 from oold_playground.core.state import initial_state
@@ -181,3 +182,13 @@ def test_repeating_step_1_keeps_history_length():
     assert len(h) == 1
     s = commit(h, s, a.insert_schema_reference)
     assert len(h) == 1
+
+
+def test_link_both_without_context_step_expands_to_full_iri():
+    s = a.link_both(a.add_second_node(a.insert_schema_reference(initial_state())))
+    context = parsed(s, "person_schema")["@context"]
+    assert context["schema"] == "https://schema.org/"
+    schemas = gm.schema_documents(s)
+    expanded = linked_data.expand(parsed(s, "person_instance"), schemas)[0]
+    assert expanded["https://schema.org/worksFor"] == [{"@id": data.ACME_IRI}]
+    assert any(e["label"] == "schema:worksFor" for e in gm.build(s)[1])

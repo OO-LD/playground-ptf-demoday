@@ -49,6 +49,7 @@
   color: '#d00000'
   content:
     '@context':
+      schema: https://schema.org/
       works_for:
         '@id': schema:worksFor
         '@type': '@id'
