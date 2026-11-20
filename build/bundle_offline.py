@@ -177,7 +177,7 @@ def main(build, packages_file, keep_list=None, cache=None):
 
     # 6. app.html: open index.html first when the service worker is not active
     html = (build / "app.html").read_text(encoding="utf-8")
-    guard = "<script>if (!navigator.serviceWorker.controller) location.replace('index.html');</script>"
+    guard = "<script>if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) location.replace('index.html');</script>"
     if guard not in html:
         html = html.replace("<head>", "<head>\n" + guard, 1)
         (build / "app.html").write_text(html, encoding="utf-8")
@@ -209,12 +209,20 @@ INDEX_HTML = """\
 <html>
 <head><meta charset="utf-8"><title>Loading</title></head>
 <body>
-<p>Loading...</p>
+<p id="msg">Loading...</p>
 <script>
-navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
-  if (navigator.serviceWorker.controller) location.replace("app.html");
-  else navigator.serviceWorker.addEventListener("controllerchange", () => location.replace("app.html"));
-});
+const msg = document.getElementById("msg");
+if (!("serviceWorker" in navigator)) {
+  msg.textContent = "This page needs a service worker. Open it through http://localhost "
+    + "(for example: uv run python build/static_server.py) or HTTPS, not from the file system.";
+} else {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    if (navigator.serviceWorker.controller) location.replace("app.html");
+    else navigator.serviceWorker.addEventListener("controllerchange", () => location.replace("app.html"));
+  }).catch((err) => { msg.textContent = "The service worker could not start (" + err.message + "). Open the page "
+    + "through http://localhost (for example: uv run python build/static_server.py) or HTTPS, "
+    + "not from the file system."; });
+}
 </script>
 </body>
 </html>

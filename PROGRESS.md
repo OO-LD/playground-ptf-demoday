@@ -27,7 +27,7 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 6 | Write implementation plan | ✅ | [PLAN.md](PLAN.md) | 17 tasks, Task 0 is a spike on graph events |
 | 7 | Review implementation plan | ✅ | [PLAN.md](PLAN.md) | Challenger: 8 questions, 7 led to plan changes |
 | 8 | Implement | ✅ | Source code, tags v0.1 to v0.8 | Task 15 (GitHub Pages) postponed |
-| 9 | Annotate result and adjust | ⬜ | | With the Annotate Claude Code plugin |
+| 9 | Annotate result and adjust | ⏳ | | With the Annotate Claude Code plugin |
 
 ## Decision log
 
