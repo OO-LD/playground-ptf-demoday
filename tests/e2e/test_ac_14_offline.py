@@ -22,7 +22,6 @@ FLOWS = [
 @pytest.mark.parametrize("flow", FLOWS, ids=lambda f: f.__module__)
 def test_flow_without_internet(pg_offline, flow):
     flow(pg_offline)
-    print("blocked requests:", pg_offline.blocked)
 
 
 def test_external_requests_are_blocked(pg_offline):
