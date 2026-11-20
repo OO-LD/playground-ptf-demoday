@@ -32,8 +32,8 @@ def guide_html(state: PlaygroundState) -> str:
         'border-left:6px solid #1f5fd6;border-radius:6px;padding:8px 14px">'
         f'<div style="margin-bottom:4px">{_progress_html(done, current.step)}'
         f'<b style="font-size:17px;vertical-align:2px;margin-left:6px">{html.escape(current.heading)}</b></div>'
-        f"<div><b>Click:</b> {html.escape(current.click)}</div>"
-        f"<div><b>Observe:</b> {html.escape(current.observe)}</div>"
+        f"<div><b>What to do:</b> {html.escape(current.click)}</div>"
+        f"<div><b>What you will see:</b> {html.escape(current.observe)}</div>"
         "</div>"
     )
 

@@ -26,7 +26,7 @@ HIGHLIGHT_CSS = """
 """
 
 
-def badge_html(number: int | str, done: bool = False) -> str:
+def badge_html(number: int | str, done: bool = False, check_color: str = "#1a7f37") -> str:
     """Round badge with a step number, and a check mark next to it when the step is done."""
     badge = (
         '<span style="display:inline-block;min-width:26px;height:26px;line-height:26px;'
@@ -36,6 +36,7 @@ def badge_html(number: int | str, done: bool = False) -> str:
     if not done:
         return badge
     return (
-        badge + '<span class="pl-check" style="color:#1a7f37;font:bold 20px sans-serif;margin-left:3px;'
+        badge
+        + f'<span class="pl-check" style="color:{check_color};font:bold 20px sans-serif;margin-left:3px;'
         'vertical-align:-1px">✓</span>'
     )

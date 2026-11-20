@@ -5,6 +5,8 @@ import panel as pn
 from .. import data
 from ..core import actions, guide, validation
 from ..core.state import (
+    STEP_CONTEXT,
+    STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
     STEP_SCHEMA_REFERENCE,
     STEP_SECOND_NODE,
@@ -25,8 +27,9 @@ CARD_HEIGHT = 50  # a collapsed card with its margins
 CARD_EXTRA = 100  # format switch and validation line of an expanded editor card
 STEP_ROW_HEIGHT = 45
 # Space of the right column besides the graph: buttons, summary, legend, forms
-RIGHT_OVERHEAD = 400
-MIN_GRAPH_HEIGHT, MAX_GRAPH_HEIGHT = 480, 760
+RIGHT_OVERHEAD = 460
+SNIPPET_EXPANDED = 260  # a snippet card that was opened to insert its snippet
+MIN_GRAPH_HEIGHT, MAX_GRAPH_HEIGHT = 380, 640
 
 
 def _column_height(state: PlaygroundState, doc_ids) -> int:
@@ -42,10 +45,11 @@ def _column_height(state: PlaygroundState, doc_ids) -> int:
 
 def graph_height(state: PlaygroundState) -> int:
     """Graph height that matches the height of the left column (estimated from the state)."""
-    person = _column_height(state, data.DOC_IDS[:2]) + STEP_ROW_HEIGHT + 2 * CARD_HEIGHT
+    snippets = sum(SNIPPET_EXPANDED for step in (STEP_CONTEXT, STEP_JSON_SCHEMA) if step in state.completed_steps)
+    person = _column_height(state, data.DOC_IDS[:2]) + STEP_ROW_HEIGHT + 2 * CARD_HEIGHT + snippets
     organisation = _column_height(state, data.DOC_IDS[2:])
     left = STEP_ROW_HEIGHT + max(person, organisation)
-    return max(MIN_GRAPH_HEIGHT, min(MAX_GRAPH_HEIGHT, left - RIGHT_OVERHEAD + 330))
+    return max(MIN_GRAPH_HEIGHT, min(MAX_GRAPH_HEIGHT, left - RIGHT_OVERHEAD))
 
 
 def _numbered(number, widget) -> tuple[pn.Row, pn.pane.HTML]:

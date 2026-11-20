@@ -28,14 +28,18 @@ OPTIONS = {
         "arrows": {"to": {"scaleFactor": 1.2}},
     },
     "physics": {
-        "barnesHut": {"springLength": 230},
+        "barnesHut": {"springLength": 250, "gravitationalConstant": -4000, "avoidOverlap": 0.6},
         "stabilization": {"enabled": True, "iterations": 200, "fit": True},
     },
 }
 
 # The panelini component never fits the view after a change of nodes or edges. This patch of its
 # JavaScript fits the view some times after each change, while the layout settles.
-_FIT = "[150, 500, 1100, 2200].forEach(ms => setTimeout(() => r.network && r.network.fit({animation: {duration: 250}}), ms))"
+_FIT = (
+    "(f => { [150, 500, 1100, 2200, 3500, 5500].forEach(ms => setTimeout(f, ms)); "
+    "r.network && r.network.once('stabilized', f); })"
+    "(() => r.network && r.network.fit({maxZoomLevel: 1.5, animation: {duration: 250}}))"
+)
 _PATCHES = (
     ('r.setNodes(t.get("nodes"))', f'r.setNodes(t.get("nodes")), {_FIT}'),
     ('r.setEdges(t.get("edges"))', f'r.setEdges(t.get("edges")), {_FIT}'),

@@ -172,7 +172,7 @@ class Playground:
     # cards and editors
 
     def card(self, title: str):
-        return self.page.locator(".bk-panel-models-layout-Card", has=self.page.get_by_text(title)).first
+        return self.page.locator(".bk-panel-models-layout-Card", has=self.page.get_by_text(title, exact=True)).first
 
     def card_expanded(self, title: str) -> bool:
         """Expanded when the content of the card (editor or snippet button) is visible."""
@@ -181,17 +181,17 @@ class Playground:
 
     def card_shown(self, title: str) -> bool:
         """The card header is visible."""
-        header = self.page.get_by_text(title)
+        header = self.page.get_by_text(title, exact=True)
         return header.count() > 0 and header.first.is_visible()
 
     def expand(self, title: str) -> None:
         if not self.card_expanded(title):
-            self.page.get_by_text(title).first.click()
+            self.page.get_by_text(title, exact=True).first.click()
             self.card(title).locator(f".monaco-editor, {COPY_INSERT}").first.wait_for(state="visible")
 
     def collapse(self, title: str) -> None:
         if self.card_expanded(title):
-            self.page.get_by_text(title).first.click()
+            self.page.get_by_text(title, exact=True).first.click()
 
     def editor(self, title: str) -> dict:
         """Text and color blocks of the card editor, read from the Monaco model (includes lines

@@ -221,4 +221,4 @@ def test_network_javascript_fits_the_view_after_changes():
 def pane_esm_patched() -> bool:
     from oold_playground.ui.graph_pane import FitVisNetwork
 
-    return FitVisNetwork._esm.count("r.network.fit(") == 2
+    return FitVisNetwork._esm.count("r.network.fit({maxZoomLevel") == 2

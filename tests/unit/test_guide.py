@@ -129,3 +129,19 @@ def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset(
     assert "pl-check" not in app.page._badge_link_both.object
     app.reset()
     assert "Step 1 of 4" in app.page.guide.pane.object and highlighted(app) == ["schema_reference"]
+
+
+def test_graph_height_stays_between_the_limits_and_grows_with_the_content():
+    from oold_playground.core import actions
+    from oold_playground.ui.layout import MAX_GRAPH_HEIGHT, MIN_GRAPH_HEIGHT, graph_height
+
+    states = [initial_state()]
+    for action in (
+        actions.insert_schema_reference, actions.insert_context, actions.insert_json_schema,
+        actions.add_second_node, actions.link_both,
+    ):
+        states.append(action(states[-1]))
+    heights = [graph_height(s) for s in states]
+    assert all(MIN_GRAPH_HEIGHT <= h <= MAX_GRAPH_HEIGHT for h in heights)
+    assert heights[0] == MIN_GRAPH_HEIGHT and heights[-1] == MAX_GRAPH_HEIGHT
+    assert heights == sorted(heights)

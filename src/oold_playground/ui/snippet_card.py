@@ -57,7 +57,7 @@ class SnippetCard:
     def _header_html(self, done: bool) -> str:
         return (
             f'<div style="text-align:left;color:{self._text_color}">'
-            f"{badge_html(self.step, done)} <b>{TITLES[self.snippet_id]}</b></div>"
+            f"{badge_html(self.step, done, self._text_color)} <b>{TITLES[self.snippet_id]}</b></div>"
         )
 
     @property
