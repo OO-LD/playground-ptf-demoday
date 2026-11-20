@@ -54,6 +54,10 @@ def notes() -> dict:
     return load_yaml("notes.yaml")
 
 
+def guide() -> dict:
+    return load_yaml("guide.yaml")
+
+
 def example_documents(kind: str) -> list[dict]:
     """kind is "person" or "organisation"."""
     return load_json(f"examples/{kind}s.json")

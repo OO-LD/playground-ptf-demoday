@@ -1,0 +1,57 @@
+# Texts of the guide panel. One entry for each step, in the order of the walkthrough, and "done"
+# for the state after the last step. Fields:
+#   step     step number of "Step N of 4" (null when there is none)
+#   title    short title
+#   click    one sentence: what to click
+#   observe  one sentence: what to observe afterwards
+#   control  ids of the controls that get the highlight
+steps:
+  schema_reference:
+    step: 1
+    title: Insert the schema reference
+    click: Click "Insert schema reference" below the Person instance.
+    observe: >-
+      A blue line with $schema appears in the Person instance, and the graph gets a Person schema
+      node that is connected by a HasSchema edge.
+    control: [schema_reference]
+  context:
+    step: 2
+    title: Add a JSON-LD context
+    click: Open the red "JSON-LD context snippet" and click "Copy & insert".
+    observe: >-
+      A red context block appears in the Person schema, and the node label in the graph changes from
+      "alice" to "Alice", because the context maps name to schema:name and the graph now reads the
+      name instead of the last part of the id.
+    control: [context]
+  json_schema:
+    step: 3
+    title: Add a JSON Schema
+    click: Open the green "JSON Schema snippet" and click "Copy & insert".
+    observe: >-
+      A green block with properties and required appears in the Person schema, and the validation
+      line of the Person instance now checks the instance against it.
+    control: [json_schema]
+  second_node:
+    step: 4
+    title: Add a second node
+    click: Click "Add a second node" at the top.
+    observe: >-
+      The Organisation instance and the Organisation schema appear on the left, and the graph gets
+      an Organisation node with its own schema node.
+    control: [second_node]
+  link_both:
+    step: 4
+    title: Link both
+    click: Click "Link both" at the top.
+    observe: >-
+      A works_for line appears in the Person instance, the Person schema gets the matching context
+      and schema parts, and the graph shows a schema:worksFor edge from the Person to the Organisation.
+    control: [link_both]
+done:
+  step: null
+  title: All 4 steps are done, now explore
+  click: >-
+    Click "Add more Persons" or "Add more Organisations", click a node to change its values,
+    right-click a link to delete it, or use the "Add link" form below the graph.
+  observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
+  control: [add_person, add_organisation]

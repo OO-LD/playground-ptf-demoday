@@ -8,7 +8,7 @@ from .. import data
 from ..core import documents, snippets, validation
 from ..core.state import PlaygroundState
 from .editor_card import validation_result
-from .style import badge_html, text_color
+from .style import HIGHLIGHT_CSS, badge_html, text_color
 
 TITLES = {"context": "JSON-LD context snippet", "json_schema": "JSON Schema snippet"}
 
@@ -33,14 +33,14 @@ class SnippetCard:
         self.target = snippet["target"]
         text = documents.dump(snippet["content"], "yaml")
         note = data.notes()[snippet_id]
-        self.button = pn.widgets.Button(name="Copy & insert", button_type="primary", width=140)
-        self.button.on_click(lambda event: on_insert(snippet_id))
-        header = pn.pane.HTML(
-            f'<div style="text-align:left;color:{text_color(snippet["color"])}">'
-            f"{badge_html(snippet['step'])} <b>{TITLES[snippet_id]}</b></div>",
-            margin=0,
-            sizing_mode="stretch_width",
+        self.button = pn.widgets.Button(
+            name="Copy & insert", button_type="primary", width=140, stylesheets=[HIGHLIGHT_CSS]
         )
+        self.button.on_click(lambda event: on_insert(snippet_id))
+        self.step = snippet["step"]
+        self._text_color = text_color(snippet["color"])
+        self.header = pn.pane.HTML(self._header_html(False), margin=0, sizing_mode="stretch_width")
+        header = self.header
         self.card = pn.Card(
             pn.pane.HTML(code_box_html(text, snippet["color"]), margin=(0, 10), sizing_mode="stretch_width"),
             self.button,
@@ -51,6 +51,13 @@ class SnippetCard:
             collapsed=True,
             sizing_mode="stretch_width",
             margin=(5, 5),
+            stylesheets=[HIGHLIGHT_CSS],
+        )
+
+    def _header_html(self, done: bool) -> str:
+        return (
+            f'<div style="text-align:left;color:{self._text_color}">'
+            f"{badge_html(self.step, done)} <b>{TITLES[self.snippet_id]}</b></div>"
         )
 
     @property
@@ -59,6 +66,10 @@ class SnippetCard:
 
     def render(self, state: PlaygroundState) -> None:
         """The button is disabled while the target document has a syntax error."""
+        done = self.snippet_id in state.completed_steps
+        header = self._header_html(done)
+        if self.header.object != header:
+            self.header.object = header
         disabled = validation_result(state, self.target).kind == validation.SYNTAX_ERROR
         if self.button.disabled != disabled:
             self.button.disabled = disabled

@@ -3,12 +3,18 @@
 import panel as pn
 
 from .. import data
-from ..core import actions, validation
-from ..core.state import STEP_SECOND_NODE, PlaygroundState
+from ..core import actions, guide, validation
+from ..core.state import (
+    STEP_LINK_BOTH,
+    STEP_SCHEMA_REFERENCE,
+    STEP_SECOND_NODE,
+    PlaygroundState,
+)
 from .editor_card import EditorCard, editor_height, validation_result
 from .graph_pane import GraphPane
+from .guide_panel import GuidePanel
 from .snippet_card import SnippetCard
-from .style import badge_html
+from .style import HIGHLIGHT_CSS, NEXT_CLASS, badge_html
 
 LEFT_CSS = ":host { flex: 3 1 0; min-width: 480px; }"
 RIGHT_CSS = ":host { flex: 2 1 0; min-width: 480px; }"
@@ -42,8 +48,10 @@ def graph_height(state: PlaygroundState) -> int:
     return max(MIN_GRAPH_HEIGHT, min(MAX_GRAPH_HEIGHT, left - RIGHT_OVERHEAD + 330))
 
 
-def _numbered(number, widget) -> pn.Row:
-    return pn.Row(pn.pane.HTML(badge_html(number), margin=(10, 5, 0, 5)), widget, margin=0)
+def _numbered(number, widget) -> tuple[pn.Row, pn.pane.HTML]:
+    """The widget with its step badge, and the badge pane (to show the check mark)."""
+    badge = pn.pane.HTML(badge_html(number), margin=(10, 5, 0, 5))
+    return pn.Row(badge, widget, margin=0), badge
 
 
 class Page:
@@ -64,7 +72,7 @@ class Page:
         on_add_example,
     ):
         def button(label, callback, **kwargs):
-            widget = pn.widgets.Button(name=label, **kwargs)
+            widget = pn.widgets.Button(name=label, stylesheets=[HIGHLIGHT_CSS], **kwargs)
             widget.on_click(lambda event: callback())
             return widget
 
@@ -77,9 +85,14 @@ class Page:
         self.add_organisation = button("Add more Organisations", lambda: on_add_example("organisation"))
 
         self.graph = graph
+        self.snippet_cards = snippet_cards
+        self.guide = GuidePanel()
+        step_one, self._badge_schema_reference = _numbered(1, self.schema_reference)
+        step_second, self._badge_second_node = _numbered(4, self.second_node)
+        step_link, self._badge_link_both = _numbered(4, self.link_both)
         top_row = pn.Row(
-            _numbered(4, self.second_node),
-            _numbered(4, self.link_both),
+            step_second,
+            step_link,
             pn.Spacer(sizing_mode="stretch_width"),
             self.undo,
             self.reset,
@@ -88,7 +101,7 @@ class Page:
         )
         person_column = pn.Column(
             editor_cards["person_instance"].view,
-            _numbered(1, self.schema_reference),
+            step_one,
             editor_cards["person_schema"].view,
             snippet_cards["context"].view,
             snippet_cards["json_schema"].view,
@@ -117,7 +130,8 @@ class Page:
             margin=(0, 10),
         )
         self.view = pn.Column(
-            pn.pane.Markdown("## OO-LD playground", margin=(10, 15, 0, 15)),
+            pn.pane.Markdown("## OO-LD playground", margin=(5, 15, 0, 15)),
+            self.guide.view,
             pn.Row(left, right, sizing_mode="stretch_width", margin=0),
             sizing_mode="stretch_width",
         )
@@ -135,4 +149,31 @@ class Page:
         self.add_person.disabled = not can_add or actions.next_example_number(state, "person") is None
         self.add_organisation.disabled = not can_add or actions.next_example_number(state, "organisation") is None
         self.graph.set_height(graph_height(state))
+        self.guide.render(state)
+        self._render_highlight(guide.guide_for(state))
+        for badge, number, step in (
+            (self._badge_schema_reference, 1, STEP_SCHEMA_REFERENCE),
+            (self._badge_second_node, 4, STEP_SECOND_NODE),
+            (self._badge_link_both, 4, STEP_LINK_BOTH),
+        ):
+            html = badge_html(number, step in state.completed_steps)
+            if badge.object != html:
+                badge.object = html
         self.organisation_column.visible = any(i in state.visible_editors for i in data.DOC_IDS[2:])
+
+    def _render_highlight(self, current: guide.Guide) -> None:
+        """The controls of the next step get the highlight class, all others lose it."""
+        controls = {
+            "schema_reference": [self.schema_reference],
+            "second_node": [self.second_node],
+            "link_both": [self.link_both],
+            "add_person": [self.add_person],
+            "add_organisation": [self.add_organisation],
+            "context": [self.snippet_cards["context"].card, self.snippet_cards["context"].button],
+            "json_schema": [self.snippet_cards["json_schema"].card, self.snippet_cards["json_schema"].button],
+        }
+        for control_id, widgets in controls.items():
+            classes = [NEXT_CLASS] if control_id in current.controls else []
+            for widget in widgets:
+                if list(widget.css_classes) != classes:
+                    widget.css_classes = classes
