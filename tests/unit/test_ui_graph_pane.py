@@ -222,3 +222,21 @@ def pane_esm_patched() -> bool:
     from oold_playground.ui.graph_pane import FitVisNetwork
 
     return FitVisNetwork._esm.count("r.network.fit({maxZoomLevel") == 2
+
+
+def test_graph_has_no_physics_and_a_fixed_layout():
+    from oold_playground.ui.graph_pane import OPTIONS, layout_positions
+
+    assert OPTIONS["physics"] == {"enabled": False}
+    nodes = [
+        {"id": "p", "doc_id": "person_instance", "kind": "instance"},
+        {"id": "e1", "doc_id": "person_example_1", "kind": "example"},
+        {"id": "o", "doc_id": "organisation_instance", "kind": "instance"},
+        {"id": "ps", "doc_id": "person_schema", "kind": "schema"},
+        {"id": "os", "doc_id": "organisation_schema", "kind": "schema"},
+    ]
+    positions = layout_positions(nodes)
+    assert positions == layout_positions(list(reversed(nodes)))
+    assert len(set(positions.values())) == len(nodes)
+    assert positions["ps"][1] == positions["os"][1] < positions["p"][1]
+    assert positions["e1"][0] < positions["p"][0] < positions["o"][0]

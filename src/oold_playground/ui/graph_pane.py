@@ -27,19 +27,47 @@ OPTIONS = {
         "width": 2,
         "arrows": {"to": {"scaleFactor": 1.2}},
     },
-    "physics": {
-        "barnesHut": {"springLength": 250, "gravitationalConstant": -4000, "avoidOverlap": 0.6},
-        "stabilization": {"enabled": True, "iterations": 200, "fit": True},
-    },
+    "physics": {"enabled": False},
+    "layout": {"randomSeed": 1},
 }
 
+# Fixed layout (no physics): schema nodes in the top row, the instances of a schema in a row
+# below it. The Person group is on the left, the Organisation group on the right.
+ROW_HEIGHT = 260
+NODE_SPACING = 280
+GROUP_GAP = 200
+
+
+def _group(node: dict) -> str:
+    return "person" if node["doc_id"].startswith("person") else "organisation"
+
+
+def layout_positions(nodes: list[dict]) -> dict[str, tuple[int, int]]:
+    """Fixed x and y for each node id. The same nodes always get the same positions."""
+    rows = {"person": [], "organisation": []}
+    for node in nodes:
+        if node["kind"] != "schema":
+            rows[_group(node)].append(node)
+    # Main instances first, then examples, so the main Person is next to the Organisations.
+    persons = sorted(rows["person"], key=lambda n: n["kind"] == "example", reverse=True)
+    organisations = sorted(rows["organisation"], key=lambda n: n["kind"] == "example")
+    person_width = max(len(persons), 1) * NODE_SPACING
+    positions = {}
+    for i, node in enumerate(persons):
+        positions[node["id"]] = (i * NODE_SPACING - person_width + NODE_SPACING // 2, ROW_HEIGHT)
+    for i, node in enumerate(organisations):
+        positions[node["id"]] = (GROUP_GAP + i * NODE_SPACING + NODE_SPACING // 2, ROW_HEIGHT)
+    org_width = max(len(organisations), 1) * NODE_SPACING
+    centers = {"person": -person_width // 2, "organisation": GROUP_GAP + org_width // 2}
+    for node in nodes:
+        if node["kind"] == "schema":
+            positions[node["id"]] = (centers[_group(node)], 0)
+    return positions
+
+
 # The panelini component never fits the view after a change of nodes or edges. This patch of its
-# JavaScript fits the view some times after each change, while the layout settles.
-_FIT = (
-    "(f => { [150, 500, 1100, 2200, 3500, 5500].forEach(ms => setTimeout(f, ms)); "
-    "r.network && r.network.once('stabilized', f); })"
-    "(() => r.network && r.network.fit({maxZoomLevel: 1.5, animation: {duration: 250}}))"
-)
+# JavaScript fits the view once, without animation, after each change.
+_FIT = "r.network && r.network.fit({maxZoomLevel: 1.5})"
 _PATCHES = (
     ('r.setNodes(t.get("nodes"))', f'r.setNodes(t.get("nodes")), {_FIT}'),
     ('r.setEdges(t.get("edges"))', f'r.setEdges(t.get("edges")), {_FIT}'),
@@ -113,7 +141,10 @@ def vis_node(node: dict) -> dict:
 
 
 def vis_edge(edge: dict) -> dict:
-    return {**edge, "dashes": True} if edge["kind"] == "has_schema" else edge
+    if edge["kind"] == "has_schema":
+        return {**edge, "dashes": True}
+    # Instances share one row, so a straight link would cross the nodes between its ends.
+    return {**edge, "smooth": {"type": "curvedCW", "roundness": 0.3}}
 
 
 def link_properties(state: PlaygroundState, doc_id: str) -> list[str]:
@@ -320,7 +351,8 @@ class GraphPane:
         self._state = state
         nodes, edges = graph_model.build(state)
         self._nodes, self._edges = nodes, edges
-        vis_nodes = [vis_node(n) for n in nodes]
+        positions = layout_positions(nodes)
+        vis_nodes = [{**vis_node(n), "x": positions[n["id"]][0], "y": positions[n["id"]][1]} for n in nodes]
         if self.network.nodes != vis_nodes:
             self.network.nodes = vis_nodes
         vis_edges = [vis_edge(e) for e in edges]
