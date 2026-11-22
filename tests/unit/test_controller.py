@@ -18,8 +18,8 @@ def press(button):
 
 def run_steps(app):
     press(app.page.schema_reference)
-    press(app.snippet_cards["context"].button)
     press(app.snippet_cards["json_schema"].button)
+    press(app.snippet_cards["context"].button)
     press(app.page.second_node)
     press(app.page.link_both)
 

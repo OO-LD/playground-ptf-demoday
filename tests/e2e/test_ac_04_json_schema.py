@@ -1,4 +1,4 @@
-"""AC 4: step 3."""
+"""AC 4: step 2."""
 
 import re
 

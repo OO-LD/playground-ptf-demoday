@@ -107,8 +107,8 @@ class Page:
             editor_cards["person_instance"].view,
             step_one,
             editor_cards["person_schema"].view,
-            snippet_cards["context"].view,
             snippet_cards["json_schema"].view,
+            snippet_cards["context"].view,
             sizing_mode="stretch_width",
             margin=0,
         )

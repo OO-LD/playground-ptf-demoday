@@ -21,8 +21,8 @@ section 11) that checks it.
 | ID | Requirement | Source | AC |
 |---|---|---|---|
 | F-10 | Step 1 inserts `$schema` into the Person instance as a blue block, expands the schema editor, adds the schema node and the `HasSchema` edge. | §6.1 | 2 |
-| F-11 | Step 2 inserts the `@context` block into the Person schema as a red block. | §6.2 | 3 |
-| F-12 | Step 3 inserts `properties` and `required` into the Person schema as a green block. | §6.3 | 4 |
+| F-11 | Step 3 inserts the `@context` block into the Person schema as a red block. | §6.3 | 3 |
+| F-12 | Step 2 inserts `properties` and `required` into the Person schema as a green block. | §6.2 | 4 |
 | F-13 | "Add a second node" shows the Organisation editors and adds their nodes and `HasSchema` edge. | §6.4 | 5 |
 | F-14 | "Link both" inserts `works_for` into Person schema (property and context mapping) and Person instance, colored by building block. | §6.4 | 6 |
 | F-15 | A step repeated does not change the document. | §7.4 | 8 |

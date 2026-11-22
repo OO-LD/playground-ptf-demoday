@@ -6,7 +6,7 @@ from conftest import CONTEXT_SNIPPET, ORG_INSTANCE, ORG_SCHEMA, PERSON_INSTANCE,
 def test_initial_page(pg):
     assert pg.card_shown(PERSON_INSTANCE) and pg.card_expanded(PERSON_INSTANCE)
     assert pg.card_shown(PERSON_SCHEMA) and not pg.card_expanded(PERSON_SCHEMA)
-    for title, step in ((CONTEXT_SNIPPET, "2"), (SCHEMA_SNIPPET, "3")):
+    for title, step in ((SCHEMA_SNIPPET, "2"), (CONTEXT_SNIPPET, "3")):
         assert pg.card_shown(title)
         assert not pg.card_expanded(title)
         assert step in pg.card(title).locator("span").first.inner_text()

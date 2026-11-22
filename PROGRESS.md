@@ -41,3 +41,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-19 | Patch panelini MonacoEditor for colored blocks, as subclass in own package | Author approved a small patch |
 | 2026-11-19 | Serve CDN files offline through a service worker | Panel creates CDN URLs in 41 modules |
 | 2026-11-19 | Spec assumptions confirmed, Undo button added | Author answers |
+| 2026-11-22 | Walkthrough steps 2 and 3 swapped: step 2 JSON Schema snippet, step 3 JSON-LD context snippet | Author request |

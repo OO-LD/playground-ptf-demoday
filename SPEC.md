@@ -56,8 +56,8 @@ The page has two main sections, as in [Idea.png](Idea.png).
   1. Person instance editor.
   2. "Insert schema reference" button (step 1).
   3. Person schema editor.
-  4. JSON-LD context snippet (step 2) with a fixed note on vocabularies.
-  5. JSON Schema snippet (step 3) with a fixed note on schemas.
+  4. JSON Schema snippet (step 2) with a fixed note on schemas.
+  5. JSON-LD context snippet (step 3) with a fixed note on vocabularies.
 - Column 2 (Organisation): Organisation instance editor above the Organisation schema editor.
   Hidden until step 4.
 
@@ -100,20 +100,20 @@ Repeating a step does not insert a duplicate (section 7.4).
 - The Person schema editor expands.
 - The graph adds the Person schema node and a `HasSchema` edge from the Person node to it.
 
-### 6.2 Step 2: JSON-LD context snippet
+### 6.2 Step 2: JSON Schema snippet
+
+- The visitor expands the green snippet and clicks "Copy & insert".
+- The JSON Schema part (`properties`, `required`) is inserted into the Person schema. It is a green
+  color block.
+- From now on the validation line of the Person instance checks the instance against this schema.
+
+### 6.3 Step 3: JSON-LD context snippet
 
 - The visitor expands the red snippet and clicks "Copy & insert".
 - The `@context` block is inserted into the Person schema. It is a red color block.
 - The context maps the properties of the Person instance to vocabulary IRIs, for example `name` to
   `schema:name`.
 - The graph shows the mapped literal properties in the node details (section 9.3).
-
-### 6.3 Step 3: JSON Schema snippet
-
-- The visitor expands the green snippet and clicks "Copy & insert".
-- The JSON Schema part (`properties`, `required`) is inserted into the Person schema. It is a green
-  color block.
-- From now on the validation line of the Person instance checks the instance against this schema.
 
 ### 6.4 Step 4: Second node and link
 
@@ -329,9 +329,9 @@ Each criterion names a check that can fail.
    (collapsed), both snippets (collapsed, with step numbers), and a graph with exactly one node.
 2. Step 1 adds a `$schema` line in blue, expands the schema editor, and the graph shows two nodes
    and one `HasSchema` edge.
-3. Step 2 inserts an `@context` block in red into the Person schema. The node details of the Person
+3. Step 3 inserts an `@context` block in red into the Person schema. The node details of the Person
    node show `schema:name` with the value `Alice`.
-4. Step 3 inserts a green block. Changing `name: Alice` to `name: 42` shows a schema error with
+4. Step 2 inserts a green block. Changing `name: Alice` to `name: 42` shows a schema error with
    the line number of `name`.
 5. Step 4 "Add a second node" shows the Organisation editors. The graph shows four nodes and two
    `HasSchema` edges.

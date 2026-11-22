@@ -19,8 +19,8 @@ def test_step_badges_next_to_their_controls(pg):
     page = pg.page
     controls = [
         (1, page.get_by_role("button", name="Insert schema reference", exact=True)),
-        (2, page.get_by_text(CONTEXT_SNIPPET, exact=True)),
-        (3, page.get_by_text(SCHEMA_SNIPPET, exact=True)),
+        (2, page.get_by_text(SCHEMA_SNIPPET, exact=True)),
+        (3, page.get_by_text(CONTEXT_SNIPPET, exact=True)),
         (4, page.get_by_role("button", name="Add a second node", exact=True)),
         (4, page.get_by_role("button", name="Link both", exact=True)),
     ]

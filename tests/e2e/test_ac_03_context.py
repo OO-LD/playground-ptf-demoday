@@ -1,4 +1,4 @@
-"""AC 3: step 2."""
+"""AC 3: step 3."""
 
 from conftest import CONTEXT_SNIPPET, PERSON_SCHEMA, RED, YELLOW
 

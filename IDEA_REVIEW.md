@@ -121,7 +121,7 @@ The author answered the review. These decisions apply to the spec.
 | 1 | Graph nodes | One document describes one entity. One node stands for one entity and its document. |
 | 2 | Edge types | The graph shows the semantic properties that the JSON-LD context maps to IRIs. |
 | 3 | Initial state | The instance editor is visible and expanded. The schema editor is collapsed. The snippets are visible and collapsed, each with its step number. The GraphDetailTool pane is visible and shows only the node of the first instance document. |
-| 4 | Order of steps | The numbers in [Idea.png](Idea.png) define the order: 1 insert schema reference, 2 JSON-LD context snippet, 3 JSON Schema snippet, 4 add second node and link both. |
+| 4 | Order of steps | The numbers in [Idea.png](Idea.png) define the order: 1 insert schema reference, 2 JSON-LD context snippet, 3 JSON Schema snippet, 4 add second node and link both. Later change: steps 2 and 3 are swapped (2 JSON Schema snippet, 3 JSON-LD context snippet). |
 | 5 | YAML or JSON | YAML by default, with a switch to JSON per editor. |
 | 6 | Generated nodes | Up to five prepared examples per type (Person, Organisation), with some variation, stored as JSON files. |
 | 7 | Validation line | A short description of the affected line and the error message. |

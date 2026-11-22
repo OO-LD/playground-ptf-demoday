@@ -12,10 +12,10 @@ def color_at(blocks, line):
 def test_link_both(pg):
     pg.click("Insert schema reference")
     pg.expect_graph(2, 1)
-    pg.copy_insert(CONTEXT_SNIPPET)
-    pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     pg.copy_insert(SCHEMA_SNIPPET)
     pg.wait_text(PERSON_SCHEMA, lambda t: "properties" in t)
+    pg.copy_insert(CONTEXT_SNIPPET)
+    pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     pg.click("Add a second node")
     pg.expect_graph(4, 2)
     pg.click("Link both")

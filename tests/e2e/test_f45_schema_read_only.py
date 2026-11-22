@@ -4,7 +4,7 @@ from conftest import BLUE, YELLOW
 
 
 def test_schema_node_details_are_read_only(pg):
-    pg.run_steps(2)
+    pg.run_steps(3)
     pg.click_node(BLUE)
     details = pg.card("Node details")
     details.get_by_text("read-only").wait_for()
@@ -13,7 +13,7 @@ def test_schema_node_details_are_read_only(pg):
 
 
 def test_schema_node_has_no_context_menu(pg):
-    pg.run_steps(2)
+    pg.run_steps(3)
     pg.right_click_node(BLUE)
     pg.settle(1.0)
     assert not pg.context_menu_visible()

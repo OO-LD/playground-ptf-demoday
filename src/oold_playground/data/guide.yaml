@@ -14,8 +14,16 @@ steps:
       A blue line with $schema appears in the Person instance, and the graph gets a Person schema
       node that is connected by a HasSchema edge.
     control: [schema_reference]
-  context:
+  json_schema:
     step: 2
+    title: Add a JSON Schema
+    click: Open the green "JSON Schema snippet" and click "Copy & insert".
+    observe: >-
+      A green block with properties and required appears in the Person schema, and the validation
+      line of the Person instance now checks the instance against it.
+    control: [json_schema]
+  context:
+    step: 3
     title: Add a JSON-LD context
     click: Open the red "JSON-LD context snippet" and click "Copy & insert".
     observe: >-
@@ -23,14 +31,6 @@ steps:
       "alice" to "Alice", because the context maps name to schema:name and the graph now reads the
       name instead of the last part of the id.
     control: [context]
-  json_schema:
-    step: 3
-    title: Add a JSON Schema
-    click: Open the green "JSON Schema snippet" and click "Copy & insert".
-    observe: >-
-      A green block with properties and required appears in the Person schema, and the validation
-      line of the Person instance now checks the instance against it.
-    control: [json_schema]
   second_node:
     step: 4
     title: Add a second node

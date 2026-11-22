@@ -34,8 +34,8 @@ The guide panel at the top shows the next step and what to look at. The next con
 orange outline.
 
 1. Insert schema reference: the instance references its schema.
-2. JSON-LD context snippet: properties get a meaning (`name` becomes `schema:name`).
-3. JSON Schema snippet: properties get a structure, and the instance is validated.
+2. JSON Schema snippet: properties get a structure, and the instance is validated.
+3. JSON-LD context snippet: properties get a meaning (`name` becomes `schema:name`).
 4. Add a second node, then Link both: Alice works for ACME, and the graph shows the link.
 
 After step 4: add example Persons and Organisations, click a node to edit its values, right-click

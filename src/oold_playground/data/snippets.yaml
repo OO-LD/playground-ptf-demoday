@@ -16,7 +16,7 @@
   place: ['$schema', id]
 
 - id: context
-  step: 2
+  step: 3
   target: person_schema
   color: '#d00000'
   content:
@@ -28,7 +28,7 @@
   place: ['$schema', '@context', title, type, required, properties]
 
 - id: json_schema
-  step: 3
+  step: 2
   target: person_schema
   color: '#008000'
   content:

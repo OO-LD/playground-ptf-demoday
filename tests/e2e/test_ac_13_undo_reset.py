@@ -17,8 +17,8 @@ EDITORS = (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA)
 # the steps 1 to 4 and the graph size after each of them
 STEPS = [
     (lambda pg: pg.click("Insert schema reference"), (2, 1)),
-    (lambda pg: pg.copy_insert(CONTEXT_SNIPPET), (2, 1)),
     (lambda pg: pg.copy_insert(SCHEMA_SNIPPET), (2, 1)),
+    (lambda pg: pg.copy_insert(CONTEXT_SNIPPET), (2, 1)),
     (lambda pg: pg.click("Add a second node"), (4, 2)),
     (lambda pg: pg.click("Link both"), (4, 3)),
 ]
@@ -91,7 +91,7 @@ def test_reset_restores_the_initial_state(pg):
 
 def test_reset_after_undo_and_graph_edit(pg):
     initial = state(pg)
-    pg.run_steps(2)
+    pg.run_steps(3)
     pg.click_node(YELLOW)
     pg.card("Node details").get_by_label("name (schema:name)", exact=True).fill("Alicia")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()

@@ -8,10 +8,10 @@ from conftest import CONTEXT_SNIPPET, GREEN, PERSON_SCHEMA, RED, SCHEMA_SNIPPET
 def test_edit_in_block_and_new_line_above_block(pg):
     pg.click("Insert schema reference")
     pg.expect_graph(2, 1)
-    pg.copy_insert(CONTEXT_SNIPPET)
-    pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     pg.copy_insert(SCHEMA_SNIPPET)
     pg.wait_text(PERSON_SCHEMA, lambda t: "properties" in t)
+    pg.copy_insert(CONTEXT_SNIPPET)
+    pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     before = pg.blocks(PERSON_SCHEMA)
     colors = [c for c, _, _ in before]
     assert RED in colors and GREEN in colors, before

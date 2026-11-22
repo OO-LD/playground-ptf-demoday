@@ -18,7 +18,7 @@ from .state import (
 
 STEP_COUNT = 4
 # Order of the walkthrough. Step 4 has two controls.
-WALKTHROUGH = (STEP_SCHEMA_REFERENCE, STEP_CONTEXT, STEP_JSON_SCHEMA, STEP_SECOND_NODE, STEP_LINK_BOTH)
+WALKTHROUGH = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH)
 DONE = "done"
 
 
@@ -59,5 +59,5 @@ def guide_for(state: PlaygroundState) -> Guide:
 
 def completed_step_numbers(state: PlaygroundState) -> frozenset[int]:
     """Numbers 1 to 4 of the completed steps. Step 4 is completed by "Link both"."""
-    numbers = {1: STEP_SCHEMA_REFERENCE, 2: STEP_CONTEXT, 3: STEP_JSON_SCHEMA, 4: STEP_LINK_BOTH}
+    numbers = {1: STEP_SCHEMA_REFERENCE, 2: STEP_JSON_SCHEMA, 3: STEP_CONTEXT, 4: STEP_LINK_BOTH}
     return frozenset(n for n, name in numbers.items() if name in state.completed_steps)

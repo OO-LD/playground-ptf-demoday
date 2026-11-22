@@ -17,12 +17,12 @@ from oold_playground.core.state import (
 )
 from oold_playground.ui.guide_panel import guide_html
 
-ORDER = (STEP_SCHEMA_REFERENCE, STEP_CONTEXT, STEP_JSON_SCHEMA, STEP_SECOND_NODE, STEP_LINK_BOTH)
+ORDER = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH)
 # next step -> (step number, title start)
 EXPECTED = {
     STEP_SCHEMA_REFERENCE: (1, "Insert the schema reference"),
-    STEP_CONTEXT: (2, "Add a JSON-LD context"),
-    STEP_JSON_SCHEMA: (3, "Add a JSON Schema"),
+    STEP_JSON_SCHEMA: (2, "Add a JSON Schema"),
+    STEP_CONTEXT: (3, "Add a JSON-LD context"),
     STEP_SECOND_NODE: (4, "Add a second node"),
     STEP_LINK_BOTH: (4, "Link both"),
 }
@@ -55,8 +55,8 @@ def test_heading_of_the_initial_state():
     assert guide.guide_for(initial_state()).heading == "Step 1 of 4: Insert the schema reference"
 
 
-def test_step_2_explains_the_label_change():
-    observe = guide.guide_for(state_with(STEP_SCHEMA_REFERENCE)).observe
+def test_step_3_explains_the_label_change():
+    observe = guide.guide_for(state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)).observe
     for text in ('"alice"', '"Alice"', "name", "schema:name"):
         assert text in observe
 
@@ -70,7 +70,7 @@ def test_after_step_4_the_guide_points_to_more_and_to_graph_edits():
 
 def test_completed_step_numbers():
     assert guide.completed_step_numbers(initial_state()) == frozenset()
-    assert guide.completed_step_numbers(state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)) == {1, 3}
+    assert guide.completed_step_numbers(state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)) == {1, 2}
     assert guide.completed_step_numbers(state_with(STEP_SECOND_NODE)) == frozenset()
     assert guide.completed_step_numbers(state_with(*ORDER)) == {1, 2, 3, 4}
 
@@ -112,12 +112,12 @@ def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset(
     assert "pl-check" not in app.page._badge_schema_reference.object
     press(app.page.schema_reference)
     assert "Step 2 of 4" in app.page.guide.pane.object
-    assert highlighted(app) == ["context"]
+    assert highlighted(app) == ["json_schema"]
     assert "pl-check" in app.page._badge_schema_reference.object
-    press(app.snippet_cards["context"].button)
-    assert "pl-check" in app.snippet_cards["context"].header.object
-    assert "Step 3 of 4" in app.page.guide.pane.object and highlighted(app) == ["json_schema"]
     press(app.snippet_cards["json_schema"].button)
+    assert "pl-check" in app.snippet_cards["json_schema"].header.object
+    assert "Step 3 of 4" in app.page.guide.pane.object and highlighted(app) == ["context"]
+    press(app.snippet_cards["context"].button)
     press(app.page.second_node)
     assert "Step 4 of 4: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
     assert "pl-check" in app.page._badge_second_node.object

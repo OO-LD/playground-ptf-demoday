@@ -40,7 +40,7 @@ def test_add_more_persons_and_organisations(pg):
         assert pg.is_enabled(ORGANISATIONS) == (clicks < 5)
     assert pg.graph() == (14, 18)
     assert not pg.is_enabled(PERSONS) and not pg.is_enabled(ORGANISATIONS)
-    # the entities are listed (persons without the context of step 2 are labeled by the id) in the "Add link" form
+    # the entities are listed (persons without the context of step 3 are labeled by the id) in the "Add link" form
     sources = pg.link_sources()
     for name in ("bob", "frank", "ACME Inc.", "Globex Corp.", "Stark Industries"):
         assert name in sources, sources

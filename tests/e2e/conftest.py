@@ -256,16 +256,16 @@ class Playground:
         }
 
     def run_steps(self, upto: int) -> None:
-        """Steps 1 to 4 of the walkthrough (SPEC 6), as far as `upto`: 1 schema reference, 2 context
-        snippet, 3 JSON Schema snippet, 4 second node and "Link both"."""
+        """Steps 1 to 4 of the walkthrough (SPEC 6), as far as `upto`: 1 schema reference, 2 JSON Schema
+        snippet, 3 context snippet, 4 second node and "Link both"."""
         self.click("Insert schema reference")
         self.expect_graph(2, 1)
         if upto >= 2:
-            self.copy_insert(CONTEXT_SNIPPET)
-            self.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
-        if upto >= 3:
             self.copy_insert(SCHEMA_SNIPPET)
             self.wait_text(PERSON_SCHEMA, lambda t: "properties" in t)
+        if upto >= 3:
+            self.copy_insert(CONTEXT_SNIPPET)
+            self.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
         if upto >= 4:
             self.click("Add a second node")
             self.expect_graph(4, 2)

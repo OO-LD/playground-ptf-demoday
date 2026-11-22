@@ -4,7 +4,7 @@ from conftest import PERSON_INSTANCE, YELLOW
 
 
 def test_rename_in_graph_changes_editor(pg):
-    pg.run_steps(2)
+    pg.run_steps(3)
     pg.wait_sources(["Alice"])
     pg.click_node(YELLOW)
     assert pg.detail_value("name (schema:name)") == "Alice"
@@ -20,7 +20,7 @@ def test_rename_in_graph_changes_editor(pg):
 
 
 def test_rename_in_editor_changes_node_label(pg):
-    pg.run_steps(2)
+    pg.run_steps(3)
     # replace the end of the line "name: Alice" (5 characters) by "Zed"
     pg.card(PERSON_INSTANCE).locator(".view-line", has_text="name: Alice").first.click()
     pg.page.keyboard.press("End")

@@ -77,12 +77,12 @@ def insert_schema_reference(state: PlaygroundState) -> PlaygroundState:
 
 
 def insert_context(state: PlaygroundState) -> PlaygroundState:
-    """Step 2: the JSON-LD context into the Person schema."""
+    """Step 3: the JSON-LD context into the Person schema."""
     return insert_snippet(state, STEP_CONTEXT)
 
 
 def insert_json_schema(state: PlaygroundState) -> PlaygroundState:
-    """Step 3: `required` and `properties` into the Person schema."""
+    """Step 2: `required` and `properties` into the Person schema."""
     return insert_snippet(state, STEP_JSON_SCHEMA)
 
 
