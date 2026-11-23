@@ -51,7 +51,7 @@ The page has two main sections, as in [Idea.png](Idea.png).
 
 **Left section: documents and building blocks**
 
-- Top row: step 4 controls ("Add a second node", "Link both").
+- Top row: step 4 and step 5 controls ("Add a second node", "Link both").
 - Column 1 (Person):
   1. Person instance editor.
   2. "Insert schema reference" button (step 1).
@@ -59,7 +59,7 @@ The page has two main sections, as in [Idea.png](Idea.png).
   4. JSON Schema snippet (step 2) with a fixed note on schemas.
   5. JSON-LD context snippet (step 3) with a fixed note on vocabularies.
 - Column 2 (Organisation): Organisation instance editor above the Organisation schema editor.
-  Hidden until step 4.
+  Hidden until step 4 is done.
 
 **Right section: graph**
 
@@ -85,7 +85,7 @@ Common elements:
 | Snippets (steps 2 and 3) | Visible, collapsed, each with its step number |
 | Organisation editors | Hidden |
 | Graph | Shows one node: the Person instance |
-| "Add more ..." buttons | Visible, disabled until step 4 is done |
+| "Add more ..." buttons | Visible, disabled until step 5 is done |
 | "Undo" button | Visible, disabled (no history) |
 
 ## 6. Steps
@@ -115,7 +115,7 @@ Repeating a step does not insert a duplicate (section 7.4).
   `schema:name`.
 - The graph shows the mapped literal properties in the node details (section 9.3).
 
-### 6.4 Step 4: Second node and link
+### 6.4 Step 4: Second node
 
 "Add a second node":
 
@@ -123,6 +123,8 @@ Repeating a step does not insert a duplicate (section 7.4).
   prepared documents (section 8.2).
 - The graph adds the Organisation node, the Organisation schema node, and the `HasSchema` edge
   between them.
+
+### 6.4a Step 5: Link both
 
 "Link both" (enabled after "Add a second node"):
 
@@ -335,7 +337,7 @@ Each criterion names a check that can fail.
    the line number of `name`.
 5. Step 4 "Add a second node" shows the Organisation editors. The graph shows four nodes and two
    `HasSchema` edges.
-6. Step 4 "Link both" adds `works_for` to the Person schema and instance. The graph shows a
+6. Step 5 "Link both" adds `works_for` to the Person schema and instance. The graph shows a
    `schema:worksFor` edge from Alice to ACME.
 7. Typing inside one color block removes the color of that block only. A new line above another
    block moves that block with the text.
@@ -346,7 +348,7 @@ Each criterion names a check that can fail.
     Changing `name` in an editor changes the node label.
 11. Deleting the `schema:worksFor` edge in the graph removes `works_for` from the Person instance.
 12. The YAML/JSON switch shows the same document in JSON and back in YAML without data loss.
-13. After steps 1 to 4, each click on "Undo" reverses one step in reverse order, including color
+13. After steps 1 to 5, each click on "Undo" reverses one step in reverse order, including color
     blocks, visible editors and graph. After the last undo the page matches the initial state and
     "Undo" is disabled. "Reset" after any sequence restores the initial state and disables "Undo".
 14. With all requests to hosts other than `localhost` blocked, the bundled page loads and passes
@@ -358,7 +360,7 @@ Each criterion names a check that can fail.
 The author confirmed these points on 2026-11-19. They are part of the spec above.
 
 1. A "Reset" button restores the initial state.
-2. The "Add more ..." buttons stay disabled until step 4 is done.
+2. The "Add more ..." buttons stay disabled until step 5 is done.
 3. The parts that "Link both" inserts are colored by their building block.
 4. The YAML/JSON switch removes the color blocks of that editor.
 5. The graph rejects actions that make a document invalid. In addition, an "Undo" button reverses

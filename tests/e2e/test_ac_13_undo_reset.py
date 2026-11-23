@@ -14,7 +14,7 @@ from conftest import (
 
 EDITORS = (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA)
 
-# the steps 1 to 4 and the graph size after each of them
+# the steps 1 to 5 and the graph size after each of them
 STEPS = [
     (lambda pg: pg.click("Insert schema reference"), (2, 1)),
     (lambda pg: pg.copy_insert(SCHEMA_SNIPPET), (2, 1)),
@@ -75,7 +75,7 @@ def test_undo_reverses_the_steps_in_reverse_order(pg):
 
 def test_reset_restores_the_initial_state(pg):
     initial = state(pg)
-    pg.run_steps(4)
+    pg.run_steps(5)
     pg.click_node(YELLOW)  # a selected node: Reset shows the hint again
     assert pg.detail_value("name (schema:name)") == "Alice"
     pg.click("Add more Persons")

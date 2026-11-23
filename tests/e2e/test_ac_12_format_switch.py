@@ -16,7 +16,7 @@ def switch(pg, title, label):
 
 @pytest.mark.parametrize("title", TITLES)
 def test_format_round_trip(pg, title):
-    pg.run_steps(4)
+    pg.run_steps(5)
     original = yaml.safe_load(pg.text(title))
     assert isinstance(original, dict) and original
 

@@ -4,7 +4,7 @@ from conftest import PERSON_INSTANCE, PERSON_SCHEMA, PURPLE, YELLOW
 
 
 def test_delete_link_through_context_menu(pg):
-    pg.run_steps(4)
+    pg.run_steps(5)
     assert "works_for: https://example.org/org/acme" in pg.text(PERSON_INSTANCE)
 
     # right-click on the edge between Alice (yellow) and ACME (purple)

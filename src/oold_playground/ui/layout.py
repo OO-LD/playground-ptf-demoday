@@ -93,7 +93,7 @@ class Page:
         self.guide = GuidePanel()
         step_one, self._badge_schema_reference = _numbered(1, self.schema_reference)
         step_second, self._badge_second_node = _numbered(4, self.second_node)
-        step_link, self._badge_link_both = _numbered(4, self.link_both)
+        step_link, self._badge_link_both = _numbered(5, self.link_both)
         top_row = pn.Row(
             step_second,
             step_link,
@@ -158,7 +158,7 @@ class Page:
         for badge, number, step in (
             (self._badge_schema_reference, 1, STEP_SCHEMA_REFERENCE),
             (self._badge_second_node, 4, STEP_SECOND_NODE),
-            (self._badge_link_both, 4, STEP_LINK_BOTH),
+            (self._badge_link_both, 5, STEP_LINK_BOTH),
         ):
             html = badge_html(number, step in state.completed_steps)
             if badge.object != html:

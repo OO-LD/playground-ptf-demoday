@@ -24,9 +24,9 @@ section 11) that checks it.
 | F-11 | Step 3 inserts the `@context` block into the Person schema as a red block. | §6.3 | 3 |
 | F-12 | Step 2 inserts `properties` and `required` into the Person schema as a green block. | §6.2 | 4 |
 | F-13 | "Add a second node" shows the Organisation editors and adds their nodes and `HasSchema` edge. | §6.4 | 5 |
-| F-14 | "Link both" inserts `works_for` into Person schema (property and context mapping) and Person instance, colored by building block. | §6.4 | 6 |
+| F-14 | "Link both" inserts `works_for` into Person schema (property and context mapping) and Person instance, colored by building block. | §6.4a | 6 |
 | F-15 | A step repeated does not change the document. | §7.4 | 8 |
-| F-16 | "Add more Persons" and "Add more Organisations" add one example per click, up to five, and are disabled before step 4 and after five clicks. | §6.5 | 9 |
+| F-16 | "Add more Persons" and "Add more Organisations" add one example per click, up to five, and are disabled before step 5 and after five clicks. | §6.5 | 9 |
 
 ### Editors
 

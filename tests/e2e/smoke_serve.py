@@ -1,7 +1,7 @@
 """Smoke test of `panel serve` in headless Chromium (PLAN Task 12).
 
 Run: uv run python tests/e2e/smoke_serve.py
-Starts the server, walks through steps 1 to 4 and Undo, checks the node and edge count line of the
+Starts the server, walks through steps 1 to 5 and Undo, checks the node and edge count line of the
 side panel after each step, saves screenshots to tests/e2e/smoke_screens/ and checks that the
 server output has no Python traceback.
 """

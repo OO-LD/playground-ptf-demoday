@@ -1,4 +1,4 @@
-"""F-03: the step numbers 1 to 4 sit next to their controls."""
+"""F-03: the step numbers 1 to 5 sit next to their controls."""
 
 from conftest import CONTEXT_SNIPPET, SCHEMA_SNIPPET
 
@@ -22,7 +22,7 @@ def test_step_badges_next_to_their_controls(pg):
         (2, page.get_by_text(SCHEMA_SNIPPET, exact=True)),
         (3, page.get_by_text(CONTEXT_SNIPPET, exact=True)),
         (4, page.get_by_role("button", name="Add a second node", exact=True)),
-        (4, page.get_by_role("button", name="Link both", exact=True)),
+        (5, page.get_by_role("button", name="Link both", exact=True)),
     ]
     for number, control in controls:
         control_box = box(control)

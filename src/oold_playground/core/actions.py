@@ -87,7 +87,7 @@ def insert_json_schema(state: PlaygroundState) -> PlaygroundState:
 
 
 def add_second_node(state: PlaygroundState) -> PlaygroundState:
-    """Step 4a: show the Organisation editors."""
+    """Step 4: show the Organisation editors."""
     if STEP_SECOND_NODE in state.completed_steps:
         return state
     editors = ("organisation_instance", "organisation_schema")
@@ -98,7 +98,7 @@ def add_second_node(state: PlaygroundState) -> PlaygroundState:
 
 
 def link_both(state: PlaygroundState) -> PlaygroundState:
-    """Step 4b: the `works_for` parts into the Person schema and the Person instance.
+    """Step 5: the `works_for` parts into the Person schema and the Person instance.
 
     Needs "Add a second node" first. If a target document has a syntax error, nothing changes."""
     if STEP_SECOND_NODE not in state.completed_steps:

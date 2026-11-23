@@ -1,6 +1,6 @@
 # Texts of the guide panel. One entry for each step, in the order of the walkthrough, and "done"
 # for the state after the last step. Fields:
-#   step     step number of "Step N of 4" (null when there is none)
+#   step     step number of "Step N of 5" (null when there is none)
 #   title    short title
 #   click    one sentence: what to click
 #   observe  one sentence: what to observe afterwards
@@ -40,7 +40,7 @@ steps:
       an Organisation node with its own schema node.
     control: [second_node]
   link_both:
-    step: 4
+    step: 5
     title: Link both
     click: Click "Link both" at the top.
     observe: >-
@@ -49,7 +49,7 @@ steps:
     control: [link_both]
 done:
   step: null
-  title: All 4 steps are done, now explore
+  title: All 5 steps are done, now explore
   click: >-
     Click "Add more Persons" or "Add more Organisations", click a node to change its values,
     right-click a link to delete it, or use the "Add link" form below the graph.

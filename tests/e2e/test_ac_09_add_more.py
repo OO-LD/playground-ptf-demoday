@@ -6,7 +6,7 @@ PERSONS, ORGANISATIONS = "Add more Persons", "Add more Organisations"
 
 
 def test_add_more_persons_and_organisations(pg):
-    # disabled until step 4 is done ("Link both")
+    # disabled until step 5 is done ("Link both")
     assert not pg.is_enabled(PERSONS) and not pg.is_enabled(ORGANISATIONS)
     pg.run_steps(1)
     pg.click("Add a second node")

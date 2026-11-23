@@ -1,4 +1,4 @@
-"""AC 6: step 4, "Link both"."""
+"""AC 6: step 5, "Link both"."""
 
 from oold_playground import data
 

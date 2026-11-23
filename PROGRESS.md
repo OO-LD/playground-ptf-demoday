@@ -42,3 +42,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-19 | Serve CDN files offline through a service worker | Panel creates CDN URLs in 41 modules |
 | 2026-11-19 | Spec assumptions confirmed, Undo button added | Author answers |
 | 2026-11-22 | Walkthrough steps 2 and 3 swapped: step 2 JSON Schema snippet, step 3 JSON-LD context snippet | Author request |
+| 2026-11-23 | "Link both" is step 5, separate from step 4 "Add a second node"; the walkthrough has 5 steps | Author request |

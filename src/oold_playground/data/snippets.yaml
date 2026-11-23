@@ -1,6 +1,6 @@
 # Snippets of the playground. Fields:
 #   id       snippet id
-#   step     step number in the playground (1 to 4)
+#   step     step number in the playground (1 to 5)
 #   target   id of the document that receives the content
 #   color    color of the inserted color block
 #   content  keys to insert (dictionaries merge into existing dictionaries)
@@ -44,7 +44,7 @@
   place: ['$schema', '@context', title, type, required, properties]
 
 - id: link_context
-  step: 4
+  step: 5
   target: person_schema
   color: '#d00000'
   content:
@@ -56,7 +56,7 @@
   place: ['$schema', '@context', title, type, required, properties]
 
 - id: link_schema
-  step: 4
+  step: 5
   target: person_schema
   color: '#008000'
   content:
@@ -66,7 +66,7 @@
   place: ['$schema', '@context', title, type, required, properties]
 
 - id: link_instance
-  step: 4
+  step: 5
   target: person_instance
   color: '#1f5fd6'
   content:
