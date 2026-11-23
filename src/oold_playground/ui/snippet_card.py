@@ -25,10 +25,13 @@ def code_box_html(text: str, color: str) -> str:
 class SnippetCard:
     """Collapsed card with the snippet content and a "Copy & insert" button.
 
-    on_insert(snippet_id) is called when the visitor clicks the button."""
+    on_insert(snippet_id) is called when the visitor clicks the button. on_toggle(snippet_id, expanded)
+    is called when the visitor expands or collapses the card. render(state) calls none of them."""
 
-    def __init__(self, snippet_id: str, on_insert):
+    def __init__(self, snippet_id: str, on_insert, on_toggle=None):
         self.snippet_id = snippet_id
+        self._on_toggle = on_toggle
+        self._rendering = False
         snippet = snippets.get(snippet_id)
         self.target = snippet["target"]
         text = documents.dump(snippet["content"], "yaml")
@@ -53,6 +56,12 @@ class SnippetCard:
             margin=(5, 5),
             stylesheets=[HIGHLIGHT_CSS],
         )
+        self.card.param.watch(self._collapsed_changed, "collapsed")
+
+    def _collapsed_changed(self, event) -> None:
+        if self._rendering or self._on_toggle is None:
+            return
+        self._on_toggle(self.snippet_id, not event.new)
 
     def _header_html(self, done: bool) -> str:
         return (
@@ -73,3 +82,10 @@ class SnippetCard:
         disabled = validation_result(state, self.target).kind == validation.SYNTAX_ERROR
         if self.button.disabled != disabled:
             self.button.disabled = disabled
+        collapsed = self.snippet_id not in state.expanded_snippets
+        if self.card.collapsed != collapsed:
+            self._rendering = True
+            try:
+                self.card.collapsed = collapsed
+            finally:
+                self._rendering = False

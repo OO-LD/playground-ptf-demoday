@@ -23,7 +23,7 @@ class Controller:
             doc_id: EditorCard(doc_id, self.on_edit, self.on_format, self.on_toggle) for doc_id in data.DOC_IDS
         }
         self.snippet_cards = {
-            snippet_id: SnippetCard(snippet_id, self.on_insert_snippet) for snippet_id in ("context", "json_schema")
+            snippet_id: SnippetCard(snippet_id, self.on_insert_snippet, self.on_toggle_snippet) for snippet_id in ("context", "json_schema")
         }
         self.graph = GraphPane(self.on_graph_edits)
         self.page = Page(
@@ -69,6 +69,15 @@ class Controller:
             new = tuple(i for i in current if i != doc_id)
         if new != current:
             self.state = self.state.evolve(expanded_editors=new)
+
+    def on_toggle_snippet(self, snippet_id: str, expanded: bool) -> None:
+        """Expanding or collapsing a snippet card is not a change for Undo."""
+        current = self.state.expanded_snippets
+        new = tuple(i for i in current if i != snippet_id)
+        if expanded:
+            new += (snippet_id,)
+        if set(new) != set(current):
+            self.state = self.state.evolve(expanded_snippets=new)
 
     def on_graph_edits(self, edits: list[dict]) -> None:
         """Apply the edits one after another. One history entry for all, none when one is rejected."""

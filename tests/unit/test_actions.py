@@ -208,3 +208,50 @@ def test_first_step_clears_graph_message():
     s = a.graph_edit(initial_state(), {"type": "rename", "doc_id": "person_instance", "name": "X"})
     assert s.graph_message
     assert a.insert_schema_reference(s).graph_message is None
+
+
+def test_copy_insert_collapses_the_snippet_card_and_undo_restores_it():
+    s0 = initial_state().evolve(expanded_snippets=("json_schema", "context"))
+    s1 = a.insert_json_schema(s0)
+    assert s1.expanded_snippets == ("context",)
+    assert a.insert_context(s1).expanded_snippets == ()
+    h = History()
+    h.push(s0)
+    assert h.undo().expanded_snippets == ("json_schema", "context")
+
+
+def test_repeated_copy_insert_collapses_an_expanded_card_again():
+    s = a.insert_json_schema(initial_state())
+    expanded = s.evolve(expanded_snippets=("json_schema",))
+    again = a.insert_json_schema(expanded)
+    assert again.expanded_snippets == () and again.documents == s.documents
+    assert a.insert_json_schema(again) == again
+
+
+def test_copy_insert_with_syntax_error_keeps_the_card_expanded():
+    s = a.edit_text(initial_state().evolve(expanded_snippets=("context",)), "person_schema", "a: [1\n", ())
+    assert a.insert_context(s).expanded_snippets == ("context",)
+
+
+def test_add_second_node_colors_organisation_schema_like_person_schema():
+    s = a.add_second_node(initial_state())
+    text = s.text("organisation_schema")
+    assert text == data.document_text("organisation_schema")
+    lines = text.splitlines()
+    red, green = s.blocks("organisation_schema")
+    assert red[2] == "#d00000" and green[2] == "#008000"
+    assert lines[red[0] - 1] == "'@context':" and red[1] == green[0] - 1
+    assert lines[green[0] - 1] == "title: Organisation" and green[1] == len(lines)
+    assert a.add_second_node(s) == s
+
+
+def test_organisation_schema_blocks_after_format_switch_and_edit():
+    s = a.add_second_node(initial_state())
+    assert a.switch_format(s, "organisation_schema", "json").blocks("organisation_schema") == ()
+    assert a.switch_format(s, "organisation_schema", "json").text("organisation_schema").startswith("{")
+    red, green = s.blocks("organisation_schema")
+    edited = a.edit_text(s, "organisation_schema", s.text("organisation_schema"), [green])
+    assert edited.blocks("organisation_schema") == (green,)
+    h = History()
+    h.push(initial_state())
+    assert h.undo().blocks("organisation_schema") == ()

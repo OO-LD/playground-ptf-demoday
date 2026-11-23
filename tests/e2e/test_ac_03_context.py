@@ -1,5 +1,7 @@
 """AC 3: step 3."""
 
+from playwright.sync_api import expect
+
 from conftest import CONTEXT_SNIPPET, PERSON_SCHEMA, RED, YELLOW
 
 
@@ -9,6 +11,8 @@ def test_context_snippet(pg):
     pg.copy_insert(CONTEXT_SNIPPET)
     text = pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     assert "name: schema:name" in text
+    # "Copy & insert" collapses the snippet card
+    expect(pg.card(CONTEXT_SNIPPET).get_by_role("button", name="Copy & insert")).to_be_hidden()
 
     blocks = pg.blocks(PERSON_SCHEMA)
     assert len(blocks) == 1 and blocks[0][0] == RED

@@ -177,3 +177,27 @@ def test_render_sets_the_editor_height_from_the_text():
     card, _ = make_card("organisation_schema")
     card.render(actions.add_second_node(initial_state()))
     assert card.editor.height > 6 * 19 + 10
+
+
+def test_snippet_card_collapse_follows_state_and_toggle_calls_callback_only_for_the_visitor():
+    toggles = []
+    card = SnippetCard("context", lambda _: None, lambda i, e: toggles.append((i, e)))
+    card.render(initial_state())
+    card.card.collapsed = False
+    assert toggles == [("context", True)]
+    card.render(initial_state())  # state says collapsed
+    assert card.card.collapsed is True and len(toggles) == 1
+    card.render(initial_state().evolve(expanded_snippets=("context",)))
+    assert card.card.collapsed is False and len(toggles) == 1
+
+
+def test_controller_copy_insert_collapses_card_and_undo_expands_it():
+    from oold_playground.controller import Controller
+
+    c = Controller()
+    c.on_toggle_snippet("json_schema", True)
+    assert c.state.expanded_snippets == ("json_schema",)
+    c.on_insert_snippet("json_schema")
+    assert c.snippet_cards["json_schema"].card.collapsed is True
+    c.undo()
+    assert c.snippet_cards["json_schema"].card.collapsed is False

@@ -102,14 +102,16 @@ Repeating a step does not insert a duplicate (section 7.4).
 
 ### 6.2 Step 2: JSON Schema snippet
 
-- The visitor expands the green snippet and clicks "Copy & insert".
+- The visitor expands the green snippet and clicks "Copy & insert". The snippet card collapses
+  again (also when the snippet is present already). Undo expands it again.
 - The JSON Schema part (`properties`, `required`) is inserted into the Person schema. It is a green
   color block.
 - From now on the validation line of the Person instance checks the instance against this schema.
 
 ### 6.3 Step 3: JSON-LD context snippet
 
-- The visitor expands the red snippet and clicks "Copy & insert".
+- The visitor expands the red snippet and clicks "Copy & insert". The snippet card collapses
+  again (also when the snippet is present already). Undo expands it again.
 - The `@context` block is inserted into the Person schema. It is a red color block.
 - The context maps the properties of the Person instance to vocabulary IRIs, for example `name` to
   `schema:name`.
@@ -132,6 +134,10 @@ Repeating a step does not insert a duplicate (section 7.4).
   mapping to `schema:worksFor` with `"@type": "@id"`.
 - Inserts `works_for: <Organisation IRI>` into the Person instance.
 - The graph adds the edge `schema:worksFor` from the Person node to the Organisation node.
+
+The Organisation schema that "Add a second node" shows has the same color code as the Person
+schema: the `@context` part is a red color block and the schema part (`title` to `properties`) is a
+green color block. The document text is unchanged.
 
 The inserted parts are color blocks in the colors of their building blocks: blue for the
 reference value, red for the context mapping, green for the schema property.
@@ -192,7 +198,8 @@ the property path in the document. The validation line shows the first error.
   document, adds the snippet content at its defined place, and writes the document back.
 - The insert button is disabled while the target document has a syntax error. The validation line
   gives the reason.
-- If the content already exists in the document, the button does nothing.
+- If the content already exists in the document, the button changes no text. It only collapses
+  the snippet card, and Undo expands it again.
 - After insertion, the inserted lines become a color block.
 
 ### 7.5 Undo and Reset

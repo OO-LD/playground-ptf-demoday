@@ -7,6 +7,7 @@ Choices:
 - A step that finds its content in the document already changes nothing, except that it records
   the step as completed (once). A target document with a syntax error stays unchanged.
 - A step that inserts text also expands the target editor, so the visitor sees the result.
+- "Copy & insert" of a snippet card collapses that card, also when the text does not change.
 - "Add more ..." is enabled after "Link both" (STEP_LINK_BOTH). A deleted example frees its number,
   and the next addition uses the lowest free number.
 - A successful action clears `graph_message`. A rejected graph edit returns the old state with
@@ -61,6 +62,7 @@ def insert_snippet(state: PlaygroundState, snippet_id: str) -> PlaygroundState:
     if result is None:
         return state
     new, _ = result
+    new = new.evolve(expanded_snippets=tuple(i for i in new.expanded_snippets if i != snippet_id))
     step = snippets.get(snippet_id)["id"]
     return _with_step(state, new, step)
 
@@ -86,6 +88,24 @@ def insert_json_schema(state: PlaygroundState) -> PlaygroundState:
     return insert_snippet(state, STEP_JSON_SCHEMA)
 
 
+def _organisation_schema_blocks(state: PlaygroundState):
+    """Red block for `@context`, green block from `title` to the last key, as in the Person schema.
+    Keeps the current blocks when the document cannot be parsed or lacks these keys."""
+    doc_id = "organisation_schema"
+    text, fmt = state.text(doc_id), state.fmt(doc_id)
+    try:
+        keys = list(documents.parse(text, fmt))
+        if "@context" not in keys or "title" not in keys:
+            return state.blocks(doc_id)
+        red = documents.line_range_of(text, fmt, ["@context"])
+        start = documents.line_range_of(text, fmt, ["title"])[0]
+        end = documents.line_range_of(text, fmt, [keys[-1]])[1]
+    except documents.DocumentError:
+        return state.blocks(doc_id)
+    new = [(*red, snippets.get(STEP_CONTEXT)["color"]), (start, end, snippets.get(STEP_JSON_SCHEMA)["color"])]
+    return tuple(snippets.paint_blocks(state.blocks(doc_id), new))
+
+
 def add_second_node(state: PlaygroundState) -> PlaygroundState:
     """Step 4: show the Organisation editors."""
     if STEP_SECOND_NODE in state.completed_steps:
@@ -94,7 +114,9 @@ def add_second_node(state: PlaygroundState) -> PlaygroundState:
     new = state.evolve(
         visible_editors=state.visible_editors + tuple(i for i in editors if i not in state.visible_editors)
     )
-    return _with_step(state, _expand(new, *editors), STEP_SECOND_NODE)
+    new = _expand(new, *editors)
+    new = new.with_document("organisation_schema", new.text("organisation_schema"), _organisation_schema_blocks(new))
+    return _with_step(state, new, STEP_SECOND_NODE)
 
 
 def link_both(state: PlaygroundState) -> PlaygroundState:

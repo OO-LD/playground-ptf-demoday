@@ -2,6 +2,8 @@
 
 import re
 
+from playwright.sync_api import expect
+
 from conftest import GREEN, PERSON_INSTANCE, PERSON_SCHEMA, SCHEMA_SNIPPET
 
 
@@ -13,6 +15,8 @@ def test_json_schema_snippet(pg):
     assert "required" in text
     blocks = pg.blocks(PERSON_SCHEMA)
     assert blocks and all(color == GREEN for color, _, _ in blocks)
+    # "Copy & insert" collapses the snippet card
+    expect(pg.card(SCHEMA_SNIPPET).get_by_role("button", name="Copy & insert")).to_be_hidden()
     pg.wait_validation(PERSON_INSTANCE, r"^✅")
 
     # name: Alice -> name: 42
