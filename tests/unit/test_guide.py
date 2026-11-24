@@ -8,6 +8,7 @@ from oold_playground import data
 from oold_playground.controller import Controller
 from oold_playground.core import guide
 from oold_playground.core.state import (
+    STEP_ADD_MORE,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -17,7 +18,7 @@ from oold_playground.core.state import (
 )
 from oold_playground.ui.guide_panel import guide_html
 
-ORDER = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH)
+ORDER = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH, STEP_ADD_MORE)
 # next step -> (step number, title start)
 EXPECTED = {
     STEP_SCHEMA_REFERENCE: (1, "Insert the schema reference"),
@@ -25,6 +26,7 @@ EXPECTED = {
     STEP_CONTEXT: (3, "Add a JSON-LD context"),
     STEP_SECOND_NODE: (4, "Add a second node"),
     STEP_LINK_BOTH: (5, "Link both"),
+    STEP_ADD_MORE: (6, "Add more"),
 }
 
 
@@ -47,12 +49,12 @@ def test_every_combination_maps_to_the_first_missing_step(done):
         return
     number, title = EXPECTED[missing[0]]
     assert current.key == missing[0]
-    assert current.heading == f"Step {number} of 5: {title}"
+    assert current.heading == f"Step {number} of 6: {title}"
     assert current.click and current.observe
 
 
 def test_heading_of_the_initial_state():
-    assert guide.guide_for(initial_state()).heading == "Step 1 of 5: Insert the schema reference"
+    assert guide.guide_for(initial_state()).heading == "Step 1 of 6: Insert the schema reference"
 
 
 def test_step_3_explains_the_label_change():
@@ -61,18 +63,27 @@ def test_step_3_explains_the_label_change():
         assert text in observe
 
 
-def test_after_step_5_the_guide_points_to_more_and_to_graph_edits():
+def test_step_6_names_both_buttons_and_the_link():
+    current = guide.guide_for(state_with(*ORDER[:-1]))
+    assert current.key == STEP_ADD_MORE and current.step == 6
+    for text in ("Add more Persons", "Add more Organisations"):
+        assert text in current.click
+    assert "linked to the newest Organisation" in current.observe
+    assert current.controls == ("add_person", "add_organisation")
+
+
+def test_after_step_6_the_guide_points_to_more_and_to_graph_edits():
     current = guide.guide_for(state_with(*ORDER))
     for text in ("Add more Persons", "Add more Organisations", "click a node", "right-click a link", "Add link"):
         assert text in current.click
-    assert current.controls == ("add_person", "add_organisation")
+    assert current.controls == ()
 
 
 def test_completed_step_numbers():
     assert guide.completed_step_numbers(initial_state()) == frozenset()
     assert guide.completed_step_numbers(state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)) == {1, 2}
     assert guide.completed_step_numbers(state_with(STEP_SECOND_NODE)) == {4}
-    assert guide.completed_step_numbers(state_with(*ORDER)) == {1, 2, 3, 4, 5}
+    assert guide.completed_step_numbers(state_with(*ORDER)) == {1, 2, 3, 4, 5, 6}
 
 
 def test_texts_use_no_em_or_en_dash():
@@ -82,7 +93,7 @@ def test_texts_use_no_em_or_en_dash():
 
 def test_guide_html_shows_the_heading_and_escapes():
     html = guide_html(initial_state())
-    assert "Step 1 of 5: Insert the schema reference" in html
+    assert "Step 1 of 6: Insert the schema reference" in html
     assert 'data-key="schema_reference"' in html and 'data-step="1"' in html
     assert "Copy &amp; insert" in guide_html(state_with(STEP_SCHEMA_REFERENCE))
 
@@ -107,35 +118,44 @@ def highlighted(app):
 
 def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset():
     app = Controller()
-    assert "Step 1 of 5" in app.page.guide.pane.object
+    assert "Step 1 of 6" in app.page.guide.pane.object
     assert highlighted(app) == ["schema_reference"]
     assert "pl-check" not in app.page._badge_schema_reference.object
     press(app.page.schema_reference)
-    assert "Step 2 of 5" in app.page.guide.pane.object
+    assert "Step 2 of 6" in app.page.guide.pane.object
     assert highlighted(app) == ["json_schema"]
     assert "pl-check" in app.page._badge_schema_reference.object
     press(app.snippet_cards["json_schema"].button)
     assert "pl-check" in app.snippet_cards["json_schema"].header.object
-    assert "Step 3 of 5" in app.page.guide.pane.object and highlighted(app) == ["context"]
+    assert "Step 3 of 6" in app.page.guide.pane.object and highlighted(app) == ["context"]
     press(app.snippet_cards["context"].button)
-    assert "Step 4 of 5: Add a second node" in app.page.guide.pane.object
+    assert "Step 4 of 6: Add a second node" in app.page.guide.pane.object
     assert ">4</span>" in app.page._badge_second_node.object and ">5</span>" in app.page._badge_link_both.object
     press(app.page.second_node)
-    assert "Step 5 of 5: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
+    assert "Step 5 of 6: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
     assert "pl-check" in app.page._badge_second_node.object
     press(app.page.link_both)
-    assert "All 5 steps are done" in app.page.guide.pane.object
+    assert "Step 6 of 6: Add more" in app.page.guide.pane.object
     assert highlighted(app) == ["add_organisation", "add_person"]
+    assert ">6</span>" in app.page._badge_add_more.object and "pl-check" not in app.page._badge_add_more.object
+    press(app.page.add_organisation)
+    assert "All 6 steps are done" in app.page.guide.pane.object and highlighted(app) == []
+    assert "pl-check" in app.page._badge_add_more.object
+    press(app.page.add_person)
+    assert "pl-check" in app.page._badge_add_more.object
     app.undo()
-    assert "Step 5 of 5: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
+    app.undo()
+    assert "Step 6 of 6: Add more" in app.page.guide.pane.object
+    assert "pl-check" not in app.page._badge_add_more.object
+    app.undo()
+    assert "Step 5 of 6: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
     assert "pl-check" not in app.page._badge_link_both.object
     app.reset()
-    assert "Step 1 of 5" in app.page.guide.pane.object and highlighted(app) == ["schema_reference"]
+    assert "Step 1 of 6" in app.page.guide.pane.object and highlighted(app) == ["schema_reference"]
 
 
-def test_graph_height_stays_between_the_limits_and_grows_with_the_content():
+def walkthrough_states():
     from oold_playground.core import actions
-    from oold_playground.ui.layout import MAX_GRAPH_HEIGHT, MIN_GRAPH_HEIGHT, graph_height
 
     states = [initial_state()]
     for action in (
@@ -143,7 +163,45 @@ def test_graph_height_stays_between_the_limits_and_grows_with_the_content():
         actions.add_second_node, actions.link_both,
     ):
         states.append(action(states[-1]))
-    heights = [graph_height(s) for s in states]
+    return states
+
+
+def test_graph_height_stays_between_the_limits():
+    from oold_playground.ui.layout import MAX_GRAPH_HEIGHT, MIN_GRAPH_HEIGHT, graph_height
+
+    heights = [graph_height(s) for s in walkthrough_states()]
     assert all(MIN_GRAPH_HEIGHT <= h <= MAX_GRAPH_HEIGHT for h in heights)
-    assert heights[0] == MIN_GRAPH_HEIGHT and heights[-1] == MAX_GRAPH_HEIGHT
-    assert heights == sorted(heights)
+    assert heights[0] == MIN_GRAPH_HEIGHT
+    # all boxes expanded: the estimate reaches the maximum and does not exceed it
+    full = walkthrough_states()[-1].evolve(
+        expanded_editors=data.DOC_IDS, expanded_snippets=("context", "json_schema")
+    )
+    assert graph_height(full) == MAX_GRAPH_HEIGHT
+
+
+def test_graph_height_follows_the_expanded_boxes():
+    from oold_playground.ui.layout import MIN_GRAPH_HEIGHT, graph_height
+
+    linked = walkthrough_states()[-1]
+    collapsed = linked.evolve(expanded_editors=(), expanded_snippets=())
+    one = collapsed.evolve(expanded_editors=("person_instance",))
+    two = collapsed.evolve(expanded_editors=("person_instance", "person_schema"))
+    assert graph_height(collapsed) == MIN_GRAPH_HEIGHT
+    assert graph_height(one) <= graph_height(two) and graph_height(two) > MIN_GRAPH_HEIGHT
+    # an expanded snippet card grows the column (the first one may stay below the minimum)
+    heights = [graph_height(one.evolve(expanded_snippets=sn)) for sn in ((), ("context",), ("context", "json_schema"))]
+    assert heights == sorted(heights) and heights[-1] > heights[0]
+    assert graph_height(two.evolve(expanded_snippets=("context",))) > graph_height(two)
+    # collapsing the boxes lowers the height again
+    assert graph_height(two) > graph_height(one) and graph_height(one.evolve(expanded_editors=())) < graph_height(two)
+
+
+def test_graph_height_includes_the_gaps():
+    from oold_playground.ui import layout
+
+    state = initial_state().evolve(expanded_editors=())
+    base = layout.graph_height(state)
+    # the Person column with the gap and the cards is taller than the minimum, not the empty column
+    column = layout.STEP_ROW_HEIGHT + 2 * layout.CARD_HEIGHT + 2 * layout.CARD_HEIGHT + layout.SNIPPET_GAP
+    assert layout.SNIPPET_GAP == 2 * layout.BUTTON_HEIGHT and layout.ORGANISATION_GAP == layout.BUTTON_HEIGHT
+    assert base == max(layout.MIN_GRAPH_HEIGHT, layout.STEP_ROW_HEIGHT + column - layout.RIGHT_OVERHEAD)

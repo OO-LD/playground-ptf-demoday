@@ -10,6 +10,9 @@ Choices:
 - "Copy & insert" of a snippet card collapses that card, also when the text does not change.
 - "Add more ..." is enabled after "Link both" (STEP_LINK_BOTH). A deleted example frees its number,
   and the next addition uses the lowest free number.
+- "Add more ..." counts as step 6 after its first success. It collapses the four editor documents.
+  A new example Person links to the newest added example Organisation, or to the main
+  Organisation instance when there is none.
 - A successful action clears `graph_message`. A rejected graph edit returns the old state with
   the reason in `graph_message` (see graph_model).
 """
@@ -17,6 +20,7 @@ Choices:
 from .. import data
 from . import documents, graph_model, snippets
 from .state import (
+    STEP_ADD_MORE,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -147,22 +151,46 @@ def next_example_number(state: PlaygroundState, kind: str) -> int | None:
     return None
 
 
+def _entity_id(state: PlaygroundState, doc_id: str) -> str | None:
+    """The `id` of a document, or None when it cannot be parsed or has no text id."""
+    try:
+        value = documents.parse(state.text(doc_id), state.fmt(doc_id)).get("id")
+    except (documents.DocumentError, AttributeError):
+        return None
+    return value if isinstance(value, str) and value else None
+
+
+def works_for_target(state: PlaygroundState) -> str:
+    """Id of the example Organisation that was added last (order of addition, not the number).
+    Without one, the id of the Organisation instance, and ACME Inc. when that has no id."""
+    for doc_id in reversed(state.example_ids("organisation")):
+        if doc_id in state.documents and (iri := _entity_id(state, doc_id)):
+            return iri
+    return _entity_id(state, "organisation_instance") or data.ACME_IRI
+
+
 def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
-    """Add the next prepared example of kind "person" or "organisation" to the graph."""
+    """Add the next prepared example of kind "person" or "organisation" to the graph (step 6).
+
+    The four editor documents collapse. A Person links to the newest example Organisation."""
     if kind not in EXAMPLE_KINDS:
         raise ValueError(f"unknown example kind: {kind}")
     number = next_example_number(state, kind)
     if not can_add_examples(state) or number is None:
         return state
     doc_id = example_doc_id(kind, number)
-    text = documents.dump(data.example_documents(kind)[number - 1], "yaml")
-    return state.evolve(
+    example = dict(data.example_documents(kind)[number - 1])
+    if kind == "person":
+        example["works_for"] = works_for_target(state)
+    text = documents.dump(example, "yaml")
+    new = state.evolve(
         documents=state.documents.set(doc_id, text),
         formats=state.formats.set(doc_id, "yaml"),
         decorations=state.decorations.set(doc_id, ()),
         added_examples=state.added_examples + (doc_id,),
-        graph_message=None,
+        expanded_editors=tuple(i for i in state.expanded_editors if i not in data.DOC_IDS),
     )
+    return _with_step(state, new, STEP_ADD_MORE)
 
 
 def edit_text(state: PlaygroundState, doc_id: str, text: str, decorations) -> PlaygroundState:

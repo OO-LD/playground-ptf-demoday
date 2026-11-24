@@ -1,6 +1,6 @@
 # Texts of the guide panel. One entry for each step, in the order of the walkthrough, and "done"
 # for the state after the last step. Fields:
-#   step     step number of "Step N of 5" (null when there is none)
+#   step     step number of "Step N of 6" (null when there is none)
 #   title    short title
 #   click    one sentence: what to click
 #   observe  one sentence: what to observe afterwards
@@ -47,11 +47,19 @@ steps:
       A works_for line appears in the Person instance, the Person schema gets the matching context
       and schema parts, and the graph shows a schema:worksFor edge from the Person to the Organisation.
     control: [link_both]
+  add_more:
+    step: 6
+    title: Add more
+    click: Click "Add more Persons" or "Add more Organisations" above the graph.
+    observe: >-
+      A new example document and a new node appear. A new Person is linked to the newest
+      Organisation. The four main documents collapse.
+    control: [add_person, add_organisation]
 done:
   step: null
-  title: All 5 steps are done, now explore
+  title: All 6 steps are done, now explore
   click: >-
-    Click "Add more Persons" or "Add more Organisations", click a node to change its values,
+    Click "Add more Persons" or "Add more Organisations" again, click a node to change its values,
     right-click a link to delete it, or use the "Add link" form below the graph.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
-  control: [add_person, add_organisation]
+  control: []

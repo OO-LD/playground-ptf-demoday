@@ -1,6 +1,6 @@
 # OO-LD Playground
 
-An interactive browser page that explains Object Oriented Linked Data (OO-LD) in five steps.
+An interactive browser page that explains Object Oriented Linked Data (OO-LD) in six steps.
 A visitor adds a schema reference, a JSON-LD context and a JSON Schema to a small YAML document,
 and a graph shows how the data becomes linked. The page runs completely in the browser with
 Pyodide and works without internet access.
@@ -38,8 +38,10 @@ orange outline.
 3. JSON-LD context snippet: properties get a meaning (`name` becomes `schema:name`).
 4. Add a second node: the Organisation ACME appears with its schema.
 5. Link both: Alice works for ACME, and the graph shows the link.
+6. Add more Persons or Organisations: a new example document and node appear. A new Person works
+   for the newest added Organisation, or for ACME when there is none. The four main documents collapse.
 
-After step 5: add example Persons and Organisations, click a node to edit its values, right-click
+After step 6: add more examples, click a node to edit its values, right-click
 a link to delete it, or use the "Add link" form. Every change in the graph changes the documents,
 and every change in an editor changes the graph. Undo reverses the last change, Reset restores
 the start.

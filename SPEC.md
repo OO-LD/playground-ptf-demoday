@@ -56,15 +56,20 @@ The page has two main sections, as in [Idea.png](Idea.png).
   1. Person instance editor.
   2. "Insert schema reference" button (step 1).
   3. Person schema editor.
-  4. JSON Schema snippet (step 2) with a fixed note on schemas.
-  5. JSON-LD context snippet (step 3) with a fixed note on vocabularies.
-- Column 2 (Organisation): Organisation instance editor above the Organisation schema editor.
-  Hidden until step 4 is done.
+  4. A gap of twice the height of the "Insert schema reference" button (62 px).
+  5. JSON Schema snippet (step 2) with a fixed note on schemas.
+  6. JSON-LD context snippet (step 3) with a fixed note on vocabularies. The two snippet cards have
+     no space between them.
+- Column 2 (Organisation): Organisation instance editor, a gap of the height of the "Insert schema
+  reference" button (31 px), and the Organisation schema editor. Hidden until step 4 is done.
 
 **Right section: graph**
 
 - The panelini GraphDetailTool pane.
-- Above it: "Add more Persons" and "Add more Organisations" buttons.
+- Above it: "Add more Persons" and "Add more Organisations" buttons, with the step number 6 next to
+  them.
+- The graph height follows the boxes that are expanded (editors and snippet cards), including the
+  gaps, between a minimum and a maximum.
 
 Common elements:
 
@@ -72,7 +77,8 @@ Common elements:
   document (section 6.4).
 - Each editor has a validation line below it (section 7.3).
 - Each editor has a switch between YAML and JSON (section 7.1).
-- Each step control shows its step number next to it.
+- Each step control shows its step number next to it. The step number gets a check mark when the
+  step is done.
 - A "Reset" button restores the initial state (section 7.5).
 - An "Undo" button reverses the last change (section 7.5).
 
@@ -144,10 +150,16 @@ reference value, red for the context mapping, green for the schema property.
 
 ### 6.5 Additional example entities
 
-- "Add more Persons" adds the next prepared Person example to the graph. Each example works for the
-  first Organisation.
+- "Add more Persons" adds the next prepared Person example to the graph. Each new example Person
+  works for the example Organisation that was added last (order of addition, not the number). When
+  there is none, or all were deleted, it works for the Organisation instance (ACME Inc.). The graph
+  shows a `schema:worksFor` edge for it.
 - "Add more Organisations" adds the next prepared Organisation example to the graph.
 - Each button adds up to five examples. After that, the button is disabled.
+- Both buttons are step 6 of the walkthrough. Step 6 is done after the first successful click on
+  either button. The guide then shows the final text.
+- A click on either button collapses the four document boxes (Person instance, Person schema,
+  Organisation instance, Organisation schema). Undo restores them.
 - Example entities get no editor. Their documents exist in memory. Edits in the graph change these
   documents (section 9.4).
 
@@ -349,7 +361,8 @@ Each criterion names a check that can fail.
 7. Typing inside one color block removes the color of that block only. A new line above another
    block moves that block with the text.
 8. Each step button, clicked a second time, does not change the document.
-9. "Add more Persons" adds one node per click with a `schema:worksFor` edge to ACME, and is
+9. "Add more Persons" adds one node per click with a `schema:worksFor` edge to the newest added
+   Organisation (ACME without one), collapses the four document boxes, completes step 6, and is
    disabled after five clicks. The same applies to "Add more Organisations" without the edge.
 10. Changing the name of a node in the graph changes the `name` line in the matching editor.
     Changing `name` in an editor changes the node label.

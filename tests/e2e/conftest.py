@@ -256,7 +256,7 @@ class Playground:
         }
 
     def run_steps(self, upto: int) -> None:
-        """Steps 1 to 5 of the walkthrough (SPEC 6), as far as `upto`: 1 schema reference, 2 JSON Schema
+        """Steps 1 to 5 of the walkthrough (SPEC 6; step 6 is the "Add more ..." click), as far as `upto`: 1 schema reference, 2 JSON Schema
         snippet, 3 context snippet, 4 second node, 5 "Link both"."""
         self.click("Insert schema reference")
         self.expect_graph(2, 1)

@@ -17,6 +17,7 @@ STEP_CONTEXT = "context"
 STEP_JSON_SCHEMA = "json_schema"
 STEP_SECOND_NODE = "second_node"
 STEP_LINK_BOTH = "link_both"
+STEP_ADD_MORE = "add_more"
 
 EDITOR_DOC_IDS = data.DOC_IDS
 

@@ -1,0 +1,29 @@
+"""Layout gaps of the left column, measured with bounding boxes (SPEC 4)."""
+
+from conftest import CONTEXT_SNIPPET, ORG_INSTANCE, ORG_SCHEMA, PERSON_SCHEMA, SCHEMA_SNIPPET
+
+TOLERANCE = 4
+
+
+def box(locator):
+    locator.first.wait_for(state="visible")
+    return locator.first.bounding_box()
+
+
+def gap_below(upper, lower) -> float:
+    return lower["y"] - (upper["y"] + upper["height"])
+
+
+def test_gaps_follow_the_height_of_the_insert_schema_reference_button(pg):
+    page = pg.page
+    button = box(page.get_by_role("button", name="Insert schema reference", exact=True))["height"]
+    schema, json_schema, context = (box(pg.card(t)) for t in (PERSON_SCHEMA, SCHEMA_SNIPPET, CONTEXT_SNIPPET))
+    # twice the button height between the Person schema and the snippet cards
+    assert abs(gap_below(schema, json_schema) - 2 * button) <= TOLERANCE
+    # no space between the two snippet cards
+    assert abs(gap_below(json_schema, context)) <= 1
+
+    pg.run_steps(4)
+    # the button height between the Organisation instance and the Organisation schema
+    organisation_gap = gap_below(box(pg.card(ORG_INSTANCE)), box(pg.card(ORG_SCHEMA)))
+    assert abs(organisation_gap - button) <= TOLERANCE

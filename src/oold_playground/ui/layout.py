@@ -5,6 +5,7 @@ import panel as pn
 from .. import data
 from ..core import actions, guide, validation
 from ..core.state import (
+    STEP_ADD_MORE,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -22,14 +23,29 @@ LEFT_CSS = ":host { flex: 3 1 0; min-width: 480px; }"
 RIGHT_CSS = ":host { flex: 2 1 0; min-width: 480px; }"
 
 
+# Height of a Panel button (SPEC 4). The gaps in the left column are multiples of it.
+BUTTON_HEIGHT = 31
+CARD_MARGIN = 5  # vertical margin of a card, on each side
+# Gap between the Person schema and the snippet cards (2 buttons), between the Organisation instance
+# and the Organisation schema (1 button). The spacer makes up for the margins of the two neighbors.
+SNIPPET_GAP = 2 * BUTTON_HEIGHT
+ORGANISATION_GAP = BUTTON_HEIGHT
+
+
+def _gap_spacer(gap: int) -> pn.Spacer:
+    """Spacer that makes the distance between the boxes above and below equal to `gap`."""
+    return pn.Spacer(height=gap - 2 * CARD_MARGIN, sizing_mode="stretch_width", margin=0)
+
+
 # Rough heights in pixels of the parts of the left column, to match the graph height to it
 CARD_HEIGHT = 50  # a collapsed card with its margins
 CARD_EXTRA = 100  # format switch and validation line of an expanded editor card
 STEP_ROW_HEIGHT = 45
 # Space of the right column besides the graph: buttons, summary, legend, forms
 RIGHT_OVERHEAD = 460
-SNIPPET_EXPANDED = 260  # a snippet card that was opened to insert its snippet
+SNIPPET_EXPANDED = 260  # an expanded snippet card, besides its collapsed height
 MIN_GRAPH_HEIGHT, MAX_GRAPH_HEIGHT = 380, 640
+SNIPPET_IDS = (STEP_JSON_SCHEMA, STEP_CONTEXT)
 
 
 def _column_height(state: PlaygroundState, doc_ids) -> int:
@@ -44,10 +60,13 @@ def _column_height(state: PlaygroundState, doc_ids) -> int:
 
 
 def graph_height(state: PlaygroundState) -> int:
-    """Graph height that matches the height of the left column (estimated from the state)."""
-    snippets = sum(SNIPPET_EXPANDED for step in (STEP_CONTEXT, STEP_JSON_SCHEMA) if step in state.completed_steps)
-    person = _column_height(state, data.DOC_IDS[:2]) + STEP_ROW_HEIGHT + 2 * CARD_HEIGHT + snippets
+    """Graph height that matches the height of the left column. The estimate follows the boxes that
+    are expanded (editors and snippet cards) and includes the gaps."""
+    snippets = sum(CARD_HEIGHT + (SNIPPET_EXPANDED if s in state.expanded_snippets else 0) for s in SNIPPET_IDS)
+    person = _column_height(state, data.DOC_IDS[:2]) + STEP_ROW_HEIGHT + SNIPPET_GAP + snippets
     organisation = _column_height(state, data.DOC_IDS[2:])
+    if all(i in state.visible_editors for i in data.DOC_IDS[2:]):
+        organisation += ORGANISATION_GAP
     left = STEP_ROW_HEIGHT + max(person, organisation)
     return max(MIN_GRAPH_HEIGHT, min(MAX_GRAPH_HEIGHT, left - RIGHT_OVERHEAD))
 
@@ -94,6 +113,7 @@ class Page:
         step_one, self._badge_schema_reference = _numbered(1, self.schema_reference)
         step_second, self._badge_second_node = _numbered(4, self.second_node)
         step_link, self._badge_link_both = _numbered(5, self.link_both)
+        self._badge_add_more = pn.pane.HTML(badge_html(6), margin=(10, 5, 0, 5))
         top_row = pn.Row(
             step_second,
             step_link,
@@ -103,10 +123,14 @@ class Page:
             sizing_mode="stretch_width",
             margin=(0, 0, 5, 0),
         )
+        # The two snippet cards touch each other: no margin between them.
+        snippet_cards["json_schema"].view.margin = (5, 5, 0, 5)
+        snippet_cards["context"].view.margin = (0, 5, 5, 5)
         person_column = pn.Column(
             editor_cards["person_instance"].view,
             step_one,
             editor_cards["person_schema"].view,
+            _gap_spacer(SNIPPET_GAP),
             snippet_cards["json_schema"].view,
             snippet_cards["context"].view,
             sizing_mode="stretch_width",
@@ -114,6 +138,7 @@ class Page:
         )
         self.organisation_column = pn.Column(
             editor_cards["organisation_instance"].view,
+            _gap_spacer(ORGANISATION_GAP),
             editor_cards["organisation_schema"].view,
             sizing_mode="stretch_width",
             margin=0,
@@ -127,7 +152,7 @@ class Page:
             margin=(0, 10),
         )
         right = pn.Column(
-            pn.Row(self.add_person, self.add_organisation, margin=(0, 0, 5, 0)),
+            pn.Row(self._badge_add_more, self.add_person, self.add_organisation, margin=(0, 0, 5, 0)),
             graph.view,
             sizing_mode="stretch_width",
             stylesheets=[RIGHT_CSS],
@@ -159,6 +184,7 @@ class Page:
             (self._badge_schema_reference, 1, STEP_SCHEMA_REFERENCE),
             (self._badge_second_node, 4, STEP_SECOND_NODE),
             (self._badge_link_both, 5, STEP_LINK_BOTH),
+            (self._badge_add_more, 6, STEP_ADD_MORE),
         ):
             html = badge_html(number, step in state.completed_steps)
             if badge.object != html:

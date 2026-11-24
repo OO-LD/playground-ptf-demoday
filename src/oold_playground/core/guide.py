@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .. import data
 from .state import (
+    STEP_ADD_MORE,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -16,9 +17,9 @@ from .state import (
     PlaygroundState,
 )
 
-STEP_COUNT = 5
+STEP_COUNT = 6
 # Order of the walkthrough.
-WALKTHROUGH = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH)
+WALKTHROUGH = (STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA, STEP_CONTEXT, STEP_SECOND_NODE, STEP_LINK_BOTH, STEP_ADD_MORE)
 DONE = "done"
 
 
@@ -58,6 +59,6 @@ def guide_for(state: PlaygroundState) -> Guide:
 
 
 def completed_step_numbers(state: PlaygroundState) -> frozenset[int]:
-    """Numbers 1 to 5 of the completed steps."""
-    numbers = {1: STEP_SCHEMA_REFERENCE, 2: STEP_JSON_SCHEMA, 3: STEP_CONTEXT, 4: STEP_SECOND_NODE, 5: STEP_LINK_BOTH}
+    """Numbers 1 to 6 of the completed steps."""
+    numbers = {1: STEP_SCHEMA_REFERENCE, 2: STEP_JSON_SCHEMA, 3: STEP_CONTEXT, 4: STEP_SECOND_NODE, 5: STEP_LINK_BOTH, 6: STEP_ADD_MORE}
     return frozenset(n for n, name in numbers.items() if name in state.completed_steps)

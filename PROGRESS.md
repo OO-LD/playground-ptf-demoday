@@ -44,3 +44,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-22 | Walkthrough steps 2 and 3 swapped: step 2 JSON Schema snippet, step 3 JSON-LD context snippet | Author request |
 | 2026-11-23 | "Link both" is step 5, separate from step 4 "Add a second node"; the walkthrough has 5 steps | Author request |
 | 2026-11-23 | "Copy & insert" collapses its snippet card (state `expanded_snippets`); Organisation schema shows red `@context` and green schema blocks | Author request |
+| 2026-11-23 | "Add more ..." is step 6 (6 steps in total) and collapses the four document boxes; new Persons link to the newest added Organisation; gaps of 62 px and 31 px in the left column; graph height follows the expanded boxes | Author request |

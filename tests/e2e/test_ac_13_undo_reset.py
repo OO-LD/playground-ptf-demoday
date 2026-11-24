@@ -83,6 +83,9 @@ def test_reset_restores_the_initial_state(pg):
     assert pg.is_enabled("Undo")
 
     pg.click("Reset")
+    # "Add more" collapsed the four boxes: wait until Reset has expanded the Person instance again,
+    # so that reading the state does not toggle the card
+    pg.card(PERSON_INSTANCE).locator(".monaco-editor").first.wait_for(state="visible")
     wait_state(pg, initial)
     assert not pg.is_enabled("Undo")
     assert not pg.is_enabled("Add more Persons")

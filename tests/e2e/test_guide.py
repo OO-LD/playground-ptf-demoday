@@ -25,7 +25,7 @@ def expect_no_highlight(pg, fragment: str) -> None:
 
 
 def test_guide_shows_step_1_initially(pg):
-    wait_heading(pg, "Step 1 of 5: Insert the schema reference")
+    wait_heading(pg, "Step 1 of 6: Insert the schema reference")
     text = pg.page.locator("#pl-guide").inner_text()
     assert "What to do:" in text and "What you will see:" in text
     wait_highlight(pg, "Insert schema reference")
@@ -34,30 +34,35 @@ def test_guide_shows_step_1_initially(pg):
 
 def test_guide_advances_after_each_step_and_goes_back_after_undo(pg):
     pg.click("Insert schema reference")
-    wait_heading(pg, "Step 2 of 5: Add a JSON Schema")
+    wait_heading(pg, "Step 2 of 6: Add a JSON Schema")
     wait_highlight(pg, SCHEMA_SNIPPET)
     expect_no_highlight(pg, CONTEXT_SNIPPET)
     pg.copy_insert(SCHEMA_SNIPPET)
-    wait_heading(pg, "Step 3 of 5: Add a JSON-LD context")
+    wait_heading(pg, "Step 3 of 6: Add a JSON-LD context")
     assert "alice" in pg.page.locator("#pl-guide").inner_text()
     wait_highlight(pg, CONTEXT_SNIPPET)
     expect_no_highlight(pg, SCHEMA_SNIPPET)
     pg.copy_insert(CONTEXT_SNIPPET)
-    wait_heading(pg, "Step 4 of 5: Add a second node")
+    wait_heading(pg, "Step 4 of 6: Add a second node")
     wait_highlight(pg, "Add a second node")
     pg.click("Add a second node")
-    wait_heading(pg, "Step 5 of 5: Link both")
+    wait_heading(pg, "Step 5 of 6: Link both")
     wait_highlight(pg, "Link both")
     pg.click("Link both")
-    wait_heading(pg, "All 5 steps are done, now explore")
+    wait_heading(pg, "Step 6 of 6: Add more")
     wait_highlight(pg, "Add more Persons")
     wait_highlight(pg, "Add more Organisations")
+    pg.click("Add more Organisations")
+    wait_heading(pg, "All 6 steps are done, now explore")
+    expect_no_highlight(pg, "Add more")
     pg.click("Undo")
-    wait_heading(pg, "Step 5 of 5: Link both")
+    wait_heading(pg, "Step 6 of 6: Add more")
     pg.click("Undo")
-    wait_heading(pg, "Step 4 of 5: Add a second node")
+    wait_heading(pg, "Step 5 of 6: Link both")
+    pg.click("Undo")
+    wait_heading(pg, "Step 4 of 6: Add a second node")
     pg.click("Reset")
-    wait_heading(pg, "Step 1 of 5: Insert the schema reference")
+    wait_heading(pg, "Step 1 of 6: Insert the schema reference")
     wait_highlight(pg, "Insert schema reference")
 
 

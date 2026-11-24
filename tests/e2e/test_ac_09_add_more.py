@@ -1,5 +1,8 @@
 """AC 9: "Add more Persons" and "Add more Organisations"."""
 
+import time
+
+from conftest import ORG_INSTANCE, ORG_SCHEMA, PERSON_INSTANCE, PERSON_SCHEMA
 from oold_playground import data
 
 PERSONS, ORGANISATIONS = "Add more Persons", "Add more Organisations"
@@ -44,3 +47,55 @@ def test_add_more_persons_and_organisations(pg):
     sources = pg.link_sources()
     for name in ("bob", "frank", "ACME Inc.", "Globex Corp.", "Stark Industries"):
         assert name in sources, sources
+
+
+def badge_with_check(pg) -> bool:
+    """Badge 6 sits left of the "Add more Persons" button (same line, within 60 px) and shows a check mark."""
+    button = pg.page.get_by_role("button", name=PERSONS, exact=True).bounding_box()
+    checks = [c.bounding_box() for c in pg.page.locator(".pl-check").all() if c.is_visible()]
+    return any(abs(c["y"] + c["height"] / 2 - (button["y"] + button["height"] / 2)) < 20 and 0 < button["x"] - c["x"] < 60 for c in checks)
+
+
+def test_step_6_badge_check_mark_and_collapse(pg):
+    pg.run_steps(5)
+    for title in (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA):
+        pg.expand(title)
+        assert pg.card_expanded(title)
+    assert not badge_with_check(pg)
+    pg.click(PERSONS)
+    pg.expect_graph(5, 5)
+    # the four document boxes collapse
+    for title in (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA):
+        end = time.time() + 15
+        while pg.card_expanded(title) and time.time() < end:
+            time.sleep(0.1)
+        assert not pg.card_expanded(title), title
+    # step 6 is done after the first click
+    pg.page.locator(".pl-check").first.wait_for()
+    assert badge_with_check(pg)
+    pg.click(ORGANISATIONS)
+    pg.expect_graph(6, 6)
+    pg.click("Undo")
+    pg.click("Undo")
+    pg.expect_graph(4, 3)
+    for title in (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA):
+        pg.card(title).locator(".monaco-editor").first.wait_for(state="visible")
+        assert pg.card_expanded(title), title
+
+
+def test_new_person_links_to_the_newest_organisation(pg):
+    pg.run_steps(5)
+    pg.click(ORGANISATIONS)
+    pg.expect_graph(5, 4)
+    pg.click(ORGANISATIONS)
+    pg.expect_graph(6, 5)
+    pg.click(PERSONS)
+    pg.expect_graph(7, 7)
+    pg.wait_graph_data(lambda g: len(g["edges"]) == 7)
+    graph = pg.graph_data()
+    labels = {n["id"]: n["label"] for n in graph["nodes"]}
+    works_for = [e for e in pg.edges("property") if e["label"] == "schema:worksFor"]
+    targets = sorted(labels[e["to"]] for e in works_for)
+    # Alice works for ACME Inc., the new Person for the second added Organisation (Initech)
+    assert targets == ["ACME Inc.", "Initech"], targets
+    assert data.ACME_IRI in {e["to"] for e in works_for}

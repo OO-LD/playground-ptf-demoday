@@ -143,7 +143,7 @@ def test_editor_card_header_uses_document_color():
 
 
 def test_step_badges_of_the_page():
-    """F-03: badges 1 to 5, with 4 on "Add a second node" and 5 on "Link both"."""
+    """F-03: badges 1 to 6, with 4 on "Add a second node", 5 on "Link both" and 6 next to "Add more ..."."""
     import re
 
     import panel as pn
@@ -156,7 +156,7 @@ def test_step_badges_of_the_page():
         for pane in view.select(pn.pane.HTML)
         if "border-radius:13px" in str(pane.object)
     ]
-    assert sorted(numbers) == [1, 2, 3, 4, 5]
+    assert sorted(numbers) == [1, 2, 3, 4, 5, 6]
 
 
 def test_snippet_text_is_in_a_light_box_with_the_block_color():

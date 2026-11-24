@@ -26,7 +26,7 @@ section 11) that checks it.
 | F-13 | "Add a second node" shows the Organisation editors and adds their nodes and `HasSchema` edge. | §6.4 | 5 |
 | F-14 | "Link both" inserts `works_for` into Person schema (property and context mapping) and Person instance, colored by building block. | §6.4a | 6 |
 | F-15 | A step repeated does not change the document. | §7.4 | 8 |
-| F-16 | "Add more Persons" and "Add more Organisations" add one example per click, up to five, and are disabled before step 5 and after five clicks. | §6.5 | 9 |
+| F-16 | "Add more Persons" and "Add more Organisations" (step 6, with badge and check mark) add one example per click, up to five, and are disabled before step 5 and after five clicks. A new Person works for the newest added Organisation (ACME without one). A click collapses the four document boxes. | §6.5 | 9 |
 
 ### Editors
 

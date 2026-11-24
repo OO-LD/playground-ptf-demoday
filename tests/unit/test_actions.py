@@ -5,7 +5,7 @@ from oold_playground.core import graph_model as gm
 from oold_playground.core import linked_data
 from oold_playground.core import validation
 from oold_playground.core.history import History
-from oold_playground.core.state import initial_state
+from oold_playground.core.state import STEP_ADD_MORE, initial_state
 
 BLUE, RED, GREEN = "#1f5fd6", "#d00000", "#008000"
 
@@ -255,3 +255,68 @@ def test_organisation_schema_blocks_after_format_switch_and_edit():
     h = History()
     h.push(initial_state())
     assert h.undo().blocks("organisation_schema") == ()
+
+
+def linked_state():
+    return a.link_both(a.add_second_node(a.insert_json_schema(a.insert_context(a.insert_schema_reference(initial_state())))))
+
+
+def test_add_example_records_step_6_once_and_undo_removes_it():
+    s = linked_state()
+    assert STEP_ADD_MORE not in s.completed_steps
+    h = History()
+    s2 = commit(h, s, a.add_example, "person")
+    assert STEP_ADD_MORE in s2.completed_steps
+    assert STEP_ADD_MORE in a.add_example(s2, "organisation").completed_steps
+    assert h.undo() == s and STEP_ADD_MORE not in s.completed_steps
+    assert a.add_example(initial_state(), "person").completed_steps == frozenset()
+
+
+def test_new_person_links_to_acme_without_example_organisation():
+    s = a.add_example(linked_state(), "person")
+    assert parsed(s, "person_example_1")["works_for"] == data.ACME_IRI
+    s = a.add_example(s, "person")
+    assert parsed(s, "person_example_2")["works_for"] == data.ACME_IRI
+
+
+def test_new_person_links_to_the_newest_example_organisation():
+    s = a.add_example(linked_state(), "organisation")
+    s = a.add_example(a.add_example(s, "organisation"), "person")
+    assert parsed(s, "person_example_1")["works_for"] == parsed(s, "organisation_example_2")["id"]
+    # the newest by order of addition, not by number: number 1 is free again and added last
+    s = a.graph_edit(s, {"type": "delete_example", "doc_id": "organisation_example_1"})
+    s = a.add_example(s, "organisation")
+    assert s.added_examples[-1] == "organisation_example_1"
+    s = a.add_example(s, "person")
+    assert parsed(s, "person_example_2")["works_for"] == parsed(s, "organisation_example_1")["id"]
+    # an earlier person keeps its link
+    assert parsed(s, "person_example_1")["works_for"] == parsed(s, "organisation_example_2")["id"]
+
+
+def test_new_person_falls_back_to_acme_when_all_example_organisations_are_deleted():
+    s = a.add_example(linked_state(), "organisation")
+    s = a.graph_edit(s, {"type": "delete_example", "doc_id": "organisation_example_1"})
+    s = a.add_example(s, "person")
+    assert parsed(s, "person_example_1")["works_for"] == data.ACME_IRI
+
+
+def test_example_person_links_appear_as_worksfor_edges_and_stay_valid():
+    s = a.add_example(linked_state(), "organisation")
+    s = a.add_example(a.add_example(s, "person"), "person")
+    org_iri = parsed(s, "organisation_example_1")["id"]
+    nodes, edges = gm.build(s)
+    links = [e for e in edges if e["label"] == "schema:worksFor" and e["to"] == org_iri]
+    assert len(links) == 2
+    for doc_id in ("person_example_1", "person_example_2"):
+        result = validation.validate(s.text(doc_id), s.fmt(doc_id), parsed(s, "person_schema"))
+        assert result.kind == validation.VALID, result
+
+
+def test_add_example_collapses_the_four_documents_and_undo_restores_them():
+    s = linked_state()
+    assert {"person_instance", "person_schema", "organisation_instance", "organisation_schema"} <= set(s.expanded_editors)
+    h = History()
+    for kind in ("person", "organisation"):
+        s2 = commit(h, s, a.add_example, kind)
+        assert not set(s2.expanded_editors) & set(data.DOC_IDS)
+        assert h.undo() == s
