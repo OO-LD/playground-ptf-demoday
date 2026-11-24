@@ -240,8 +240,10 @@ def test_add_second_node_colors_organisation_schema_like_person_schema():
     lines = text.splitlines()
     red, green = s.blocks("organisation_schema")
     assert red[2] == "#d00000" and green[2] == "#008000"
-    assert lines[red[0] - 1] == "'@context':" and red[1] == green[0] - 1
-    assert lines[green[0] - 1] == "title: Organisation" and green[1] == len(lines)
+    assert lines[red[0] - 1] == "'@context':" and red[1] == green[0] - 3
+    # title and type stay without a block, as in the Person schema
+    assert lines[red[1] : green[0] - 1] == ["title: Organisation", "type: object"]
+    assert lines[green[0] - 1] == "required:" and green[1] == len(lines)
     assert a.add_second_node(s) == s
 
 

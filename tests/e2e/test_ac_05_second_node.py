@@ -18,8 +18,9 @@ def test_second_node(pg):
     lines = pg.text(ORG_SCHEMA).splitlines()
     red, green = sorted(pg.blocks(ORG_SCHEMA), key=lambda b: b[1])
     assert red[0] == RED and green[0] == GREEN, (red, green)
-    assert lines[red[1] - 1] == "'@context':" and red[2] == green[1] - 1
-    assert lines[green[1] - 1] == "title: Organisation" and green[2] == len(lines)
+    assert lines[red[1] - 1] == "'@context':" and red[2] == green[1] - 3
+    assert lines[red[2] : green[1] - 1] == ["title: Organisation", "type: object"]
+    assert lines[green[1] - 1] == "required:" and green[2] == len(lines)
     graph = pg.wait_graph_data(lambda g: len(g["edges"]) == 2)
     assert len(graph["nodes"]) == 4
     assert pg.edges() == [

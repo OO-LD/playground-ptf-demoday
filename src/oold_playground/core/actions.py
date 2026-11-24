@@ -93,17 +93,19 @@ def insert_json_schema(state: PlaygroundState) -> PlaygroundState:
 
 
 def _organisation_schema_blocks(state: PlaygroundState):
-    """Red block for `@context`, green block from `title` to the last key, as in the Person schema.
+    """Red block for `@context`, green block for the keys of the JSON Schema snippet (`required`,
+    `properties`), as in the Person schema. `title` and `type` stay without a block.
     Keeps the current blocks when the document cannot be parsed or lacks these keys."""
     doc_id = "organisation_schema"
     text, fmt = state.text(doc_id), state.fmt(doc_id)
     try:
         keys = list(documents.parse(text, fmt))
-        if "@context" not in keys or "title" not in keys:
+        green_keys = [k for k in keys if k in snippets.get(STEP_JSON_SCHEMA)["content"]]
+        if "@context" not in keys or not green_keys:
             return state.blocks(doc_id)
         red = documents.line_range_of(text, fmt, ["@context"])
-        start = documents.line_range_of(text, fmt, ["title"])[0]
-        end = documents.line_range_of(text, fmt, [keys[-1]])[1]
+        start = documents.line_range_of(text, fmt, [green_keys[0]])[0]
+        end = documents.line_range_of(text, fmt, [green_keys[-1]])[1]
     except documents.DocumentError:
         return state.blocks(doc_id)
     new = [(*red, snippets.get(STEP_CONTEXT)["color"]), (start, end, snippets.get(STEP_JSON_SCHEMA)["color"])]

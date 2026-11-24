@@ -142,8 +142,8 @@ Repeating a step does not insert a duplicate (section 7.4).
 - The graph adds the edge `schema:worksFor` from the Person node to the Organisation node.
 
 The Organisation schema that "Add a second node" shows has the same color code as the Person
-schema: the `@context` part is a red color block and the schema part (`title` to `properties`) is a
-green color block. The document text is unchanged.
+schema: the `@context` part is a red color block and the schema part (`required` and `properties`) is
+a green color block. `title` and `type` have no color block. The document text is unchanged.
 
 The inserted parts are color blocks in the colors of their building blocks: blue for the
 reference value, red for the context mapping, green for the schema property.
