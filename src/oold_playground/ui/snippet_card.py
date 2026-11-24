@@ -23,7 +23,7 @@ def code_box_html(text: str, color: str) -> str:
 
 
 class SnippetCard:
-    """Collapsed card with the snippet content and a "Copy & insert" button.
+    """Collapsed card with the snippet content and a "Insert snippet to schema" button.
 
     on_insert(snippet_id) is called when the visitor clicks the button. on_toggle(snippet_id, expanded)
     is called when the visitor expands or collapses the card. render(state) calls none of them."""
@@ -37,7 +37,7 @@ class SnippetCard:
         text = documents.dump(snippet["content"], "yaml")
         note = data.notes()[snippet_id]
         self.button = pn.widgets.Button(
-            name="Copy & insert", button_type="primary", width=140, stylesheets=[HIGHLIGHT_CSS]
+            name="Insert snippet to schema", button_type="primary", width=200, stylesheets=[HIGHLIGHT_CSS]
         )
         self.button.on_click(lambda event: on_insert(snippet_id))
         self.step = snippet["step"]

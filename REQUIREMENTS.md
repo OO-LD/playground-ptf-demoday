@@ -124,7 +124,7 @@ final place. `feasibility/` stays as a record of the test.
 | Component | Responsibility | Requirements |
 |---|---|---|
 | `editor_card.py` | Collapsible card: header with title and color, `DecoratedMonacoEditor`, YAML/JSON switch, validation line. Sends edits to the controller, receives text and color blocks. | F-04, F-20 to F-24 |
-| `snippet_card.py` | Collapsible card with step number, colored header, read-only snippet text, "Copy & insert" button, fixed note. | F-03, F-11, F-12 |
+| `snippet_card.py` | Collapsible card with step number, colored header, read-only snippet text, "Insert snippet to schema" button, fixed note. | F-03, F-11, F-12 |
 | `graph_pane.py` | Wraps the panelini `GraphDetailTool`. Sets nodes and edges from `graph_model`. Converts its events (node edit, edge add and delete, node delete) into graph edits. Shows rejected edits. Offers a property selection when an edge is added. | F-41 to F-46 |
 | `layout.py` | Builds the page, step controls, "Add more ...", "Undo" and "Reset" buttons. | F-01, F-03, F-16, F-31, F-32 |
 | Controller (in `app.py` or `controller.py`) | Holds the current state and the history. Each action: push state, compute new state with core functions, render editors and graph from the new state. | All |

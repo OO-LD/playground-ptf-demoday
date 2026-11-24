@@ -60,7 +60,7 @@ _PIXELS_JS = """(c, rgb) => {
   return n ? {x: sx / n, y: sy / n, n, scale: w / c.getBoundingClientRect().width} : null;
 }"""
 
-COPY_INSERT = "button:has-text('Copy & insert')"
+COPY_INSERT = "button:has-text('Insert snippet to schema')"
 
 
 class Playground:
@@ -240,9 +240,9 @@ class Playground:
         self.page.get_by_role("button", name=name, exact=True).click()
 
     def copy_insert(self, snippet_title: str) -> None:
-        """Expand the snippet card and click its "Copy & insert" button."""
+        """Expand the snippet card and click its "Insert snippet to schema" button."""
         self.expand(snippet_title)
-        self.card(snippet_title).get_by_role("button", name="Copy & insert").click()
+        self.card(snippet_title).get_by_role("button", name="Insert snippet to schema").click()
 
     def is_enabled(self, name: str) -> bool:
         return self.page.get_by_role("button", name=name, exact=True).is_enabled()

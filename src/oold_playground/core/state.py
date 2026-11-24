@@ -70,7 +70,7 @@ class PlaygroundState:
     decorations        doc id -> tuple of color blocks (start_line, end_line, color), 1-based
     visible_editors    ids of the editors that are shown
     expanded_editors   ids of the editors that are expanded
-    expanded_snippets  ids of the snippet cards that are expanded ("Copy & insert" collapses its card)
+    expanded_snippets  ids of the snippet cards that are expanded ("Insert snippet to schema" collapses its card)
     completed_steps    names of the completed steps (STEP_* constants)
     added_examples     ids of the added example documents, in the order of addition
     graph_message      reason of the last rejected graph edit, or None

@@ -95,7 +95,7 @@ def test_guide_html_shows_the_heading_and_escapes():
     html = guide_html(initial_state())
     assert "Step 1 of 6: Insert the schema reference" in html
     assert 'data-key="schema_reference"' in html and 'data-step="1"' in html
-    assert "Copy &amp; insert" in guide_html(state_with(STEP_SCHEMA_REFERENCE))
+    assert "Insert snippet to schema" in guide_html(state_with(STEP_SCHEMA_REFERENCE))
 
 
 def press(button):

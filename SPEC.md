@@ -108,7 +108,7 @@ Repeating a step does not insert a duplicate (section 7.4).
 
 ### 6.2 Step 2: JSON Schema snippet
 
-- The visitor expands the green snippet and clicks "Copy & insert". The snippet card collapses
+- The visitor expands the green snippet and clicks "Insert snippet to schema". The snippet card collapses
   again (also when the snippet is present already). Undo expands it again.
 - The JSON Schema part (`properties`, `required`) is inserted into the Person schema. It is a green
   color block.
@@ -116,7 +116,7 @@ Repeating a step does not insert a duplicate (section 7.4).
 
 ### 6.3 Step 3: JSON-LD context snippet
 
-- The visitor expands the red snippet and clicks "Copy & insert". The snippet card collapses
+- The visitor expands the red snippet and clicks "Insert snippet to schema". The snippet card collapses
   again (also when the snippet is present already). Undo expands it again.
 - The `@context` block is inserted into the Person schema. It is a red color block.
 - The context maps the properties of the Person instance to vocabulary IRIs, for example `name` to
@@ -222,7 +222,7 @@ completed steps, and the added example entities.
 **Undo**
 
 - The playground stores a copy of the state before each change. A change is one of:
-  - a step button or a "Copy & insert" button,
+  - a step button or a "Insert snippet to schema" button,
   - an "Add more ..." button,
   - a graph action (section 9.4),
   - a YAML/JSON switch,

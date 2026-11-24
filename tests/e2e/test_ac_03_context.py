@@ -11,8 +11,8 @@ def test_context_snippet(pg):
     pg.copy_insert(CONTEXT_SNIPPET)
     text = pg.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)
     assert "name: schema:name" in text
-    # "Copy & insert" collapses the snippet card
-    expect(pg.card(CONTEXT_SNIPPET).get_by_role("button", name="Copy & insert")).to_be_hidden()
+    # "Insert snippet to schema" collapses the snippet card
+    expect(pg.card(CONTEXT_SNIPPET).get_by_role("button", name="Insert snippet to schema")).to_be_hidden()
 
     blocks = pg.blocks(PERSON_SCHEMA)
     assert len(blocks) == 1 and blocks[0][0] == RED

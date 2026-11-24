@@ -7,7 +7,7 @@ Choices:
 - A step that finds its content in the document already changes nothing, except that it records
   the step as completed (once). A target document with a syntax error stays unchanged.
 - A step that inserts text also expands the target editor, so the visitor sees the result.
-- "Copy & insert" of a snippet card collapses that card, also when the text does not change.
+- "Insert snippet to schema" of a snippet card collapses that card, also when the text does not change.
 - "Add more ..." is enabled after "Link both" (STEP_LINK_BOTH). A deleted example frees its number,
   and the next addition uses the lowest free number.
 - "Add more ..." counts as step 6 after its first success. It collapses the four editor documents.

@@ -17,7 +17,7 @@ steps:
   json_schema:
     step: 2
     title: Add a JSON Schema
-    click: Open the green "JSON Schema snippet" and click "Copy & insert".
+    click: Open the green "JSON Schema snippet" and click "Insert snippet to schema".
     observe: >-
       A green block with properties and required appears in the Person schema, and the validation
       line of the Person instance now checks the instance against it.
@@ -25,7 +25,7 @@ steps:
   context:
     step: 3
     title: Add a JSON-LD context
-    click: Open the red "JSON-LD context snippet" and click "Copy & insert".
+    click: Open the red "JSON-LD context snippet" and click "Insert snippet to schema".
     observe: >-
       A red context block appears in the Person schema, and the node label in the graph changes from
       "alice" to "Alice", because the context maps name to schema:name and the graph now reads the

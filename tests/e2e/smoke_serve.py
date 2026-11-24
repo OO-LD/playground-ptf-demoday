@@ -70,14 +70,14 @@ def main() -> int:
                 shot("1-schema-reference")
 
                 page.get_by_text("JSON-LD context snippet").click()
-                page.locator("button:visible", has_text="Copy & insert").first.click()
+                page.locator("button:visible", has_text="Insert snippet to schema").first.click()
                 page.get_by_text("JSON-LD context snippet").click()
                 time.sleep(1)
                 expect_graph("Graph: 2 nodes, 1 edge")
                 shot("2-context")
 
                 page.get_by_text("JSON Schema snippet").click()
-                page.locator("button:visible", has_text="Copy & insert").first.click()
+                page.locator("button:visible", has_text="Insert snippet to schema").first.click()
                 page.get_by_text("JSON Schema snippet").click()
                 time.sleep(1)
                 expect_graph("Graph: 2 nodes, 1 edge")
