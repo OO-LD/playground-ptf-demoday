@@ -25,11 +25,13 @@ RIGHT_CSS = ":host { flex: 2 1 0; min-width: 480px; }"
 
 # Height of a Panel button (SPEC 4). The gaps in the left column are multiples of it.
 BUTTON_HEIGHT = 31
+BUTTON_MARGIN = 5  # vertical margin of a Panel button, on each side
 CARD_MARGIN = 5  # vertical margin of a card, on each side
-# Gap between the Person schema and the snippet cards (2 buttons), between the Organisation instance
-# and the Organisation schema (1 button). The spacer makes up for the margins of the two neighbors.
+# Gap between the Person schema and the snippet cards (2 buttons). Gap between the Organisation
+# instance and the Organisation schema: the same as between the Person instance and the Person
+# schema, where the step 1 button row sits. The spacer makes up for the margins of the two neighbors.
 SNIPPET_GAP = 2 * BUTTON_HEIGHT
-ORGANISATION_GAP = BUTTON_HEIGHT
+ORGANISATION_GAP = BUTTON_HEIGHT + 2 * BUTTON_MARGIN + 2 * CARD_MARGIN
 
 
 def _gap_spacer(gap: int) -> pn.Spacer:

@@ -60,8 +60,8 @@ The page has two main sections, as in [Idea.png](Idea.png).
   5. JSON Schema snippet (step 2) with a fixed note on schemas.
   6. JSON-LD context snippet (step 3) with a fixed note on vocabularies. The two snippet cards have
      no space between them.
-- Column 2 (Organisation): Organisation instance editor, a gap of the height of the "Insert schema
-  reference" button (31 px), and the Organisation schema editor. Hidden until step 4 is done.
+- Column 2 (Organisation): Organisation instance editor, a gap equal to the gap between the Person
+  instance and Person schema editors (51 px), and the Organisation schema editor. Hidden until step 4 is done.
 
 **Right section: graph**
 

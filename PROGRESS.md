@@ -46,3 +46,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-23 | "Copy & insert" collapses its snippet card (state `expanded_snippets`); Organisation schema shows red `@context` and green schema blocks | Author request |
 | 2026-11-23 | "Add more ..." is step 6 (6 steps in total) and collapses the four document boxes; new Persons link to the newest added Organisation; gaps of 62 px and 31 px in the left column; graph height follows the expanded boxes | Author request |
 | 2026-11-24 | Snippet button label "Copy & insert" is now "Insert snippet to schema" (width 200 px) | Author request |
+| 2026-11-24 | Gap between the Organisation editors equals the gap between the Person editors (51 px) | Author request |

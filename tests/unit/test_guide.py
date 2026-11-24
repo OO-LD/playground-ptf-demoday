@@ -203,5 +203,5 @@ def test_graph_height_includes_the_gaps():
     base = layout.graph_height(state)
     # the Person column with the gap and the cards is taller than the minimum, not the empty column
     column = layout.STEP_ROW_HEIGHT + 2 * layout.CARD_HEIGHT + 2 * layout.CARD_HEIGHT + layout.SNIPPET_GAP
-    assert layout.SNIPPET_GAP == 2 * layout.BUTTON_HEIGHT and layout.ORGANISATION_GAP == layout.BUTTON_HEIGHT
+    assert layout.SNIPPET_GAP == 2 * layout.BUTTON_HEIGHT and layout.ORGANISATION_GAP == 51
     assert base == max(layout.MIN_GRAPH_HEIGHT, layout.STEP_ROW_HEIGHT + column - layout.RIGHT_OVERHEAD)
