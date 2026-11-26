@@ -25,7 +25,7 @@
       id: '@id'
       name: schema:name
       email: schema:email
-  place: ['$schema', '@context', title, type, required, properties]
+  place: ['$schema', '$id', '@context', title, type, required, properties]
 
 - id: json_schema
   step: 2
@@ -41,7 +41,7 @@
       email:
         type: string
         format: email
-  place: ['$schema', '@context', title, type, required, properties]
+  place: ['$schema', '$id', '@context', title, type, required, properties]
 
 - id: link_context
   step: 5
@@ -53,7 +53,7 @@
       works_for:
         '@id': schema:worksFor
         '@type': '@id'
-  place: ['$schema', '@context', title, type, required, properties]
+  place: ['$schema', '$id', '@context', title, type, required, properties]
 
 - id: link_schema
   step: 5
@@ -64,7 +64,7 @@
       works_for:
         type: string
         x-oold-range: https://example.org/schema/Organisation
-  place: ['$schema', '@context', title, type, required, properties]
+  place: ['$schema', '$id', '@context', title, type, required, properties]
 
 - id: link_instance
   step: 5

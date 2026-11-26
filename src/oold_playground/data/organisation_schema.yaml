@@ -1,3 +1,4 @@
+$id: https://example.org/schema/Organisation
 '@context':
   schema: https://schema.org/
   id: '@id'

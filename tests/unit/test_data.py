@@ -34,7 +34,11 @@ def test_initial_documents():
         "name": "Alice",
         "email": "alice@example.org",
     }
-    assert data.load_yaml("person_schema.yaml") == {"title": "Person", "type": "object"}
+    assert data.load_yaml("person_schema.yaml") == {
+        "$id": data.PERSON_SCHEMA_IRI,
+        "title": "Person",
+        "type": "object",
+    }
 
 
 def test_snippet_definitions():
@@ -76,3 +80,10 @@ def test_employee_schema_is_a_schema_only_document():
     assert data.SCHEMA_IRIS["employee_schema"] == data.EMPLOYEE_SCHEMA_IRI
     assert "employee_schema" in data.DOC_COLORS
     assert yaml.safe_load(data.read_text("employee_schema.yaml"))["title"] == "Employee"
+
+
+def test_schema_documents_have_id_first():
+    for doc_id, iri in data.SCHEMA_IRIS.items():
+        schema = data.load_yaml(f"{doc_id}.yaml")
+        assert schema["$id"] == iri
+        assert next(iter(schema)) == "$id"
