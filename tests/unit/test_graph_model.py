@@ -133,7 +133,7 @@ def test_set_value_keeps_color_blocks_aligned():
     ]
 
 
-def test_delete_and_add_link():
+def test_delete_and_set_link():
     s, err = gm.apply_graph_edit(
         steps_1_to_4(), {"type": "delete_link", "source_doc_id": "person_instance", "property_key": "works_for"}
     )
@@ -141,20 +141,10 @@ def test_delete_and_add_link():
     assert all(e["kind"] != "property" for e in gm.build(s)[1])
     s, err = gm.apply_graph_edit(
         s,
-        {"type": "add_link", "source_doc_id": "person_instance", "property_key": "works_for",
-         "target_iri": data.ACME_IRI},
+        {"type": "set_value", "doc_id": "person_instance", "key": "works_for", "value": data.ACME_IRI},
     )
     assert err is None and d.parse(s.text("person_instance"), "yaml")["works_for"] == data.ACME_IRI
     assert any(e["label"] == "schema:worksFor" for e in gm.build(s)[1])
-
-
-def test_add_link_rejects_unmapped_property_and_unknown_target():
-    s = steps_1_to_4()
-    for key, target in (("name", data.ACME_IRI), ("works_for", "https://example.org/org/nope")):
-        new, err = gm.apply_graph_edit(
-            s, {"type": "add_link", "source_doc_id": "person_instance", "property_key": key, "target_iri": target}
-        )
-        assert err and new.graph_message == err and new.documents == s.documents
 
 
 def test_delete_example_removes_document():
@@ -244,3 +234,72 @@ def test_set_value_edit_with_vocab_uses_original_key():
     assert err is None and d.parse(s.text("person_instance"), "yaml")["nickname"] == "Lia"
     s, err = gm.apply_graph_edit(s, {"type": "rename", "doc_id": "person_instance", "name": "Bob"})
     assert err is None and gm.build(s)[0][0]["label"] == "Bob"
+
+
+def employee_state():
+    s = initial_state()
+    s = s.evolve(visible_editors=("person_instance", "person_schema", "organisation_instance", "organisation_schema"))
+    s = s.with_document("organisation_instance", "id: https://example.org/org/globex\nname: Globex\n")
+    s = s.with_document(
+        "organisation_schema",
+        "'@context':\n  schema: https://schema.org/\n  id: '@id'\n  name: schema:name\ntitle: Organisation\n",
+    )
+    employee = {
+        "$schema": data.EMPLOYEE_SCHEMA_IRI,
+        "id": "https://example.org/person/bob",
+        "full_name": "Bob",
+        "email": "mailto:bob@example.org",
+        "employed_at": "https://example.org/org/globex",
+    }
+    doc_id = "person_example_1"
+    return s.evolve(
+        documents=s.documents.set(doc_id, d.dump(employee, "yaml")),
+        formats=s.formats.set(doc_id, "yaml"),
+        decorations=s.decorations.set(doc_id, ()),
+        added_examples=(doc_id,),
+    )
+
+
+def test_employee_nodes_and_edges():
+    s = employee_state()
+    s = s.with_document("organisation_instance", "$schema: https://example.org/schema/Organisation\n"
+                        "id: https://example.org/org/globex\nname: Globex\n")
+    nodes, edges = gm.build(s)
+    by_id = {n["id"]: n for n in nodes}
+    schema_node = by_id[data.EMPLOYEE_SCHEMA_IRI]
+    assert schema_node["label"] == "Employee" and schema_node["color"] == data.DOC_COLORS["employee_schema"]
+    bob = by_id["https://example.org/person/bob"]
+    assert bob["label"] == "Bob"
+    assert bob["details"] == {"foaf:name": "Bob", "foaf:mbox": "mailto:bob@example.org"}
+    assert any(e["kind"] == "has_schema" and e["from"] == bob["id"] and e["to"] == schema_node["id"] for e in edges)
+    org = "https://example.org/org/globex"
+    member = [e for e in edges if e["label"] == "foaf:member"]
+    works = [e for e in edges if e["label"] == "schema:worksFor"]
+    assert [(e["from"], e["to"], e["property"]) for e in member] == [(org, bob["id"], "employed_at")]
+    assert [(e["from"], e["to"], e["property"]) for e in works] == [(bob["id"], org, "employed_at")]
+
+
+def test_employee_delete_link_and_rename():
+    s = employee_state()
+    s = s.with_document("organisation_instance", "$schema: https://example.org/schema/Organisation\n"
+                        "id: https://example.org/org/globex\nname: Globex\n")
+    new, error = gm.apply_graph_edit(
+        s, {"type": "delete_link", "source_doc_id": "person_example_1", "property_key": "employed_at"}
+    )
+    assert error is None
+    assert "employed_at" not in d.parse(new.text("person_example_1"), "yaml")
+    new, error = gm.apply_graph_edit(
+        s, {"type": "set_value", "doc_id": "person_example_1", "key": "full_name", "value": "Robert"}
+    )
+    assert error is None
+    nodes, _ = gm.build(new)
+    assert next(n for n in nodes if n["doc_id"] == "person_example_1")["label"] == "Robert"
+    _, error = gm.apply_graph_edit(s, {"type": "set_value", "doc_id": "employee_schema", "key": "x", "value": 1})
+    assert error
+
+
+def test_initial_state_has_employee_schema():
+    s = initial_state()
+    assert "employee_schema" in s.documents
+    assert "employee_schema" not in s.visible_editors
+    assert data.DOC_IDS == ("person_instance", "person_schema", "organisation_instance", "organisation_schema")

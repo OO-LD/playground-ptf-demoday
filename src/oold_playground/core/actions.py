@@ -171,6 +171,19 @@ def works_for_target(state: PlaygroundState) -> str:
     return _entity_id(state, "organisation_instance") or data.ACME_IRI
 
 
+def _as_employee(person: dict) -> dict:
+    """Convert a prepared Person example to the Employee schema, keeping the key order."""
+    renames = {"name": "full_name", "works_for": "employed_at"}
+    result = {}
+    for key, value in person.items():
+        if key == "$schema":
+            value = data.EMPLOYEE_SCHEMA_IRI
+        elif key == "email" and isinstance(value, str) and not value.startswith("mailto:"):
+            value = f"mailto:{value}"
+        result[renames.get(key, key)] = value
+    return result
+
+
 def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
     """Add the next prepared example of kind "person" or "organisation" to the graph (step 6).
 
@@ -184,6 +197,8 @@ def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
     example = dict(data.example_documents(kind)[number - 1])
     if kind == "person":
         example["works_for"] = works_for_target(state)
+        if state.example_ids("organisation"):
+            example = _as_employee(example)
     text = documents.dump(example, "yaml")
     new = state.evolve(
         documents=state.documents.set(doc_id, text),

@@ -3,8 +3,9 @@
 import pytest
 
 from oold_playground import data
-from oold_playground.core import actions, graph_model
+from oold_playground.core import actions, documents, graph_model
 from oold_playground.core.state import initial_state
+from oold_playground.ui.editor_card import EditorCard
 from oold_playground.ui.graph_pane import GraphPane
 
 
@@ -24,7 +25,11 @@ def linked_state():
 @pytest.fixture
 def pane():
     edits = []
-    graph = GraphPane(edits.append)
+    editor = EditorCard(
+        None, lambda *a: None, lambda *a: None, lambda *a: None, standalone=True, title="Schema editor",
+        header_color="#9aa0a6",
+    )
+    graph = GraphPane(edits.append, editor)
     graph.edits = edits
     return graph
 
@@ -55,17 +60,63 @@ def test_click_on_instance_node_shows_editable_details(pane):
     assert pane.edits == []
 
 
-def test_detail_labels_show_key_and_compact_iri(pane):
+def test_detail_labels_are_the_keys_without_property_titles(pane):
     pane.render(linked_state())
     pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI], "edges": []})
-    assert [pane._fields[c][0].name for c in pane._fields] == ["name (schema:name)", "email (schema:email)"]
+    assert [pane._fields[c][0].name for c in pane._fields] == ["name", "email"]
 
 
-def test_click_on_schema_node_is_read_only(pane):
+def titled_state(state, key, title):
+    """Test-only state edit: a title on a property of the Person schema."""
+    schema = documents.parse(state.text("person_schema"), state.fmt("person_schema"))
+    schema["properties"][key]["title"] = title
+    return state.with_document("person_schema", documents.dump(schema, state.fmt("person_schema")), ())
+
+
+def test_detail_label_is_the_property_title(pane):
+    state = titled_state(linked_state(), "name", "Full name")
+    pane.render(state)
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI], "edges": []})
+    assert [pane._fields[c][0].name for c in pane._fields] == ["Full name", "email"]
+
+
+def test_property_label_falls_back_to_the_key():
+    from oold_playground.ui.graph_pane import property_label
+
+    state = linked_state()
+    person = {"$schema": data.PERSON_SCHEMA_IRI}
+    assert property_label(state, person, "name") == "name"
+    assert property_label(state, {}, "name") == "name"  # no $schema
+    assert property_label(state, {"$schema": "https://example.org/nope"}, "name") == "name"
+    assert property_label(state, {"$schema": 5}, "name") == "name"
+    assert property_label(state, person, "unknown") == "unknown"
+    broken = state.with_document("person_schema", "a: [1\n", ())
+    assert property_label(broken, person, "name") == "name"
+    no_properties = state.with_document("person_schema", "title: Person\n", ())
+    assert property_label(no_properties, person, "name") == "name"
+    assert property_label(titled_state(state, "name", "Full name"), person, "name") == "Full name"
+
+
+def test_click_on_schema_node_points_to_the_schema_editor(pane):
     pane.render(linked_state())
     pane.network.handle_network_event("click", {"nodes": [data.PERSON_SCHEMA_IRI]})
-    assert pane._fields == {}
-    assert "read-only" in pane.detail[0].object
+    assert pane._fields == {} and pane._links == {}
+    assert pane.detail[0].object == "**Person** (schema)"
+    assert pane.detail[1].object == "Schema nodes can be edited in the schema editor on the right."
+    assert pane.schema_editor.doc_id == "person_schema"
+    assert pane.schema_editor.editor.value == linked_state().text("person_schema")
+
+
+def test_schema_editor_is_unbound_for_instance_nodes_and_no_selection(pane):
+    pane.render(linked_state())
+    assert pane.schema_editor.doc_id is None
+    assert pane.schema_editor.message.object == "Select a node in the graph."
+    pane.network.handle_network_event("click", {"nodes": [data.PERSON_SCHEMA_IRI]})
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    assert pane.schema_editor.doc_id is None and pane.schema_editor.body.visible is False
+    assert pane.schema_editor.message.object == "Instance nodes can only be edited through the form editor to the left."
+    pane.network.handle_network_event("click", {"nodes": []})
+    assert pane.schema_editor.message.object == "Select a node in the graph."
 
 
 def test_click_on_background_clears_details(pane):
@@ -130,27 +181,58 @@ def test_menu_entries_come_from_callback_name_dict(pane):
     assert {e["callback_name_dict"]["delete"] for e in pane.network.edges if e["kind"] == "property"} == {"Delete link"}
 
 
-def test_add_link_form_gives_add_link(pane):
-    state = linked_state()
+def without_link(state):
     state, error = graph_model.apply_graph_edit(
         state, {"type": "delete_link", "source_doc_id": "person_instance", "property_key": "works_for"}
     )
     assert error is None
+    return state
+
+
+def test_link_select_lists_the_other_entities_and_preselects_the_value(pane):
+    pane.render(linked_state())
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    select, original = pane._links["works_for"]
+    assert select.name == "works_for"
+    assert list(select.options) == ["(none)", "ACME Inc."]
+    assert select.value == original == data.ACME_IRI
+
+
+def test_link_select_changes_the_value_with_set_value(pane):
+    state = without_link(linked_state())
     pane.render(state)
-    assert pane.property_select.options == ["works_for"]
-    assert pane.add_button.disabled is False
-    pane.source_select.value = "Alice"
-    pane.target_select.value = "ACME Inc."
-    pane.add_button.clicks += 1
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    select, original = pane._links["works_for"]
+    assert select.value is None and original is None
+    pane._apply_clicked()
+    assert pane.edits == []
+    select.value = data.ACME_IRI
+    pane._fields["schema:name"][0].value = "Alicia"
+    pane._apply_clicked()
     assert pane.edits == [[
-        {"type": "add_link", "source_doc_id": "person_instance", "property_key": "works_for", "target_iri": data.ACME_IRI}
+        {"type": "set_value", "doc_id": "person_instance", "key": "works_for", "value": data.ACME_IRI},
+        {"type": "rename", "doc_id": "person_instance", "name": "Alicia"},
     ]]
 
 
-def test_add_link_disabled_without_link_property(pane):
+def test_link_select_none_gives_delete_link(pane):
+    pane.render(linked_state())
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    pane._links["works_for"][0].value = None
+    pane._apply_clicked()
+    assert pane.edits == [[{"type": "delete_link", "source_doc_id": "person_instance", "property_key": "works_for"}]]
+
+
+def test_no_link_select_without_link_term_in_the_schema_context(pane):
     pane.render(initial_state())
-    assert pane.property_select.options == []
-    assert pane.add_button.disabled is True
+    pane.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    assert pane._links == {}
+
+
+def test_add_link_form_is_gone_and_the_schema_editor_takes_its_place(pane):
+    assert not hasattr(pane, "add_button")
+    assert pane.forms[0].title == "Node details"
+    assert pane.forms[1] is pane.schema_editor.view and pane.schema_editor.card.title == "Schema editor"
 
 
 def test_rejected_edit_message_is_shown(pane):
@@ -240,3 +322,25 @@ def test_graph_has_no_physics_and_a_fixed_layout():
     assert len(set(positions.values())) == len(nodes)
     assert positions["ps"][1] == positions["os"][1] < positions["p"][1]
     assert positions["e1"][0] < positions["p"][0] < positions["o"][0]
+
+
+def test_employee_has_an_employed_at_select(pane):
+    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    pane.render(state)
+    node = next(n for n in graph_model.build(state)[0] if n["kind"] == "example" and n["doc_id"].startswith("person"))
+    pane.network.handle_network_event("click", {"nodes": [node["id"]]})
+    select, original = pane._links["employed_at"]
+    assert select.name == "employed_at" and original == select.value
+    assert "email" not in pane._links and "email" in [pane._fields[c][0].name for c in pane._fields]
+
+
+def test_employee_without_email_has_no_email_select(pane):
+    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    state = actions.add_example(state, "person")
+    doc_id = "person_example_2"
+    assert "email" not in documents.parse(state.text(doc_id), state.fmt(doc_id))
+    pane.render(state)
+    node = next(n for n in graph_model.build(state)[0] if n["doc_id"] == doc_id)
+    pane.network.handle_network_event("click", {"nodes": [node["id"]]})
+    assert "email" not in pane._links
+    assert "employed_at" in pane._links

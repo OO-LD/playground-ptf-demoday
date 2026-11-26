@@ -1,6 +1,7 @@
 """Graph pane: the panelini VisNetwork component with a playground-owned side panel.
 
-The side panel has a detail form for the clicked node, an "Add link" form and a message line.
+The side panel has a detail form for the clicked node (text fields and one select for each link
+property), the "Schema editor" card for a clicked schema node and a message line.
 Every graph action is reported as a list of graph edits (see core/graph_model.py) to
 `on_edits(edits)`. The controller applies them and renders the new state, so this class never
 changes the graph itself except through `render(state)`.
@@ -15,6 +16,7 @@ from panelini.panels.visnetwork import VisNetwork
 from .. import data
 from ..core import documents, graph_model
 from ..core.state import PlaygroundState
+from .editor_card import EditorCard
 from .style import text_color
 
 GRAPH_HEIGHT = 600
@@ -100,6 +102,7 @@ LEGEND_DOCUMENTS = (
     ("Person schema", "person_schema"),
     ("Organisation instance", "organisation_instance"),
     ("Organisation schema", "organisation_schema"),
+    ("Employee schema", "employee_schema"),
 )
 
 
@@ -147,14 +150,21 @@ def vis_edge(edge: dict) -> dict:
     return {**edge, "smooth": {"type": "curvedCW", "roundness": 0.3}}
 
 
-def link_properties(state: PlaygroundState, doc_id: str) -> list[str]:
-    """Keys of the document's context that can hold a link (`@type: @id`)."""
+NONE_OPTION = "(none)"
+SCHEMA_NODE_TEXT = "Schema nodes can be edited in the schema editor on the right."
+INSTANCE_NODE_TEXT = "Instance nodes can only be edited through the form editor to the left."
+NO_SELECTION_TEXT = "Select a node in the graph."
+
+
+def property_label(state: PlaygroundState, doc, key: str) -> str:
+    """Label of a document key in the node details: the `title` of the property in the schema of
+    the document, or the key itself when there is none."""
     try:
-        doc = documents.parse(state.text(doc_id), state.fmt(doc_id))
-    except documents.DocumentError:
-        return []
-    context = graph_model.context_of(state, doc)
-    return [key for key in context if graph_model.is_link_term(context, key)]
+        schema = graph_model.schema_for(state, doc)
+        title = schema["properties"][key]["title"]
+    except (AttributeError, KeyError, TypeError):
+        return key
+    return title if isinstance(title, str) and title else key
 
 
 def convert_like(original, text: str):
@@ -180,14 +190,16 @@ def _unique_labels(nodes: list[dict]) -> dict[str, object]:
 
 
 class GraphPane:
-    def __init__(self, on_edits):
+    def __init__(self, on_edits, schema_editor: EditorCard):
         self._on_edits = on_edits
+        self.schema_editor = schema_editor
         self._state: PlaygroundState | None = None
         self._nodes: list[dict] = []
         self._edges: list[dict] = []
         self._selected: str | None = None
         self._detail_signature = _UNSET
         self._fields: dict[str, tuple[pn.widgets.TextInput, object]] = {}
+        self._links: dict[str, tuple[pn.widgets.Select, str | None]] = {}
 
         self.network = FitVisNetwork(
             nodes=[],
@@ -203,25 +215,9 @@ class GraphPane:
         self.legend = pn.pane.HTML(legend_html(), margin=(0, 10, 5, 10), sizing_mode="stretch_width")
         self.graph_data = pn.pane.HTML(graph_data_html([], []), height=0, margin=0)
         self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
-        self.source_select = pn.widgets.Select(name="Source", options=[], sizing_mode="stretch_width")
-        self.property_select = pn.widgets.Select(name="Property", options=[], sizing_mode="stretch_width")
-        self.target_select = pn.widgets.Select(name="Target", options=[], sizing_mode="stretch_width")
-        self.add_button = pn.widgets.Button(name="Add link", button_type="primary", disabled=True)
-        self.add_button.on_click(self._add_link_clicked)
-        self.source_select.param.watch(self._source_changed, "value")
-        self._source_nodes: dict[str, dict] = {}
-        self._target_nodes: dict[str, dict] = {}
         self.forms = pn.Row(
             pn.Card(self.detail, title="Node details", sizing_mode="stretch_width", margin=(5, 5)),
-            pn.Card(
-                self.source_select,
-                self.property_select,
-                self.target_select,
-                self.add_button,
-                title="Add link",
-                sizing_mode="stretch_width",
-                margin=(5, 5),
-            ),
+            self.schema_editor.view,
             sizing_mode="stretch_width",
             margin=0,
         )
@@ -269,6 +265,13 @@ class GraphPane:
         if state is None or node is None:
             return
         edits = []
+        for key, (select, original) in self._links.items():
+            if select.value == original:
+                continue
+            if select.value is None:
+                edits.append({"type": "delete_link", "source_doc_id": node["doc_id"], "property_key": key})
+            else:
+                edits.append({"type": "set_value", "doc_id": node["doc_id"], "key": key, "value": select.value})
         for compact, (field, original) in self._fields.items():
             if field.value == str(original):
                 continue
@@ -288,60 +291,83 @@ class GraphPane:
         if edits:
             self._on_edits(edits)
 
-    def _add_link_clicked(self, event=None) -> None:
-        source = self._source_nodes.get(self.source_select.value)
-        target = self._target_nodes.get(self.target_select.value)
-        key = self.property_select.value
-        if source is None or target is None or not key:
-            return
-        self._on_edits(
-            [{"type": "add_link", "source_doc_id": source["doc_id"], "property_key": key, "target_iri": target["id"]}]
-        )
-
-    def _source_changed(self, event=None) -> None:
-        if self._state is not None:
-            self._update_property_options(self._state)
-
-    def _update_property_options(self, state: PlaygroundState) -> None:
-        source = self._source_nodes.get(self.source_select.value)
-        keys = link_properties(state, source["doc_id"]) if source else []
-        if list(self.property_select.options) != keys:
-            self.property_select.options = keys
-        if keys and self.property_select.value not in keys:
-            self.property_select.value = keys[0]
-        self.add_button.disabled = not (source and keys and self._target_nodes)
-
     def _selected_node(self) -> dict | None:
         return next((n for n in self._nodes if n["id"] == self._selected), None)
 
     # rendering
 
+    def _link_specs(self, state: PlaygroundState, doc: dict) -> list[tuple[str, str, str | None]]:
+        """(key, label, current value) for each link property of the schema context of the document.
+        A key with a value that is not the id of an entity stays a text field. So does a term whose
+        property has a `format` keyword in the schema: it holds a literal IRI (a mailto IRI, for
+        example), not the id of an entity."""
+        context = graph_model.context_of(state, doc)
+        schema = graph_model.schema_for(state, doc)
+        properties = schema.get("properties") if schema else None
+        properties = properties if isinstance(properties, dict) else {}
+        entities = {n["id"] for n in self._nodes if n["kind"] in graph_model.ROOT_NODE_KINDS}
+        specs = []
+        for key in context:
+            value = doc.get(key)
+            prop = properties.get(key)
+            if isinstance(prop, dict) and "format" in prop:
+                continue
+            if graph_model.is_link_term(context, key) and (value is None or value in entities):
+                specs.append((key, property_label(state, doc, key), value))
+        return specs
+
+    def _bind_schema_editor(self, state: PlaygroundState, node: dict | None) -> None:
+        if node is not None and node["kind"] == "schema":
+            self.schema_editor.bind(node["doc_id"])
+        else:
+            self.schema_editor.bind(None, INSTANCE_NODE_TEXT if node is not None else NO_SELECTION_TEXT)
+        self.schema_editor.render(state)
+
     def _render_detail(self, state: PlaygroundState) -> None:
         node = self._selected_node()
         if node is None:
             self._selected = None
-        signature = (node["id"], node["label"], tuple(node["details"].items())) if node else None
+        self._bind_schema_editor(state, node)
+        labels, links = {}, []
+        if node is not None and node["kind"] != "schema":
+            try:
+                doc = documents.parse(state.text(node["doc_id"]), state.fmt(node["doc_id"]))
+            except documents.DocumentError:
+                doc = {}
+            doc = doc if isinstance(doc, dict) else {}
+            labels = {c: property_label(state, doc, node["detail_keys"].get(c, c)) for c in node["details"]}
+            links = self._link_specs(state, doc)
+        others = [n for n in self._nodes if n["kind"] in graph_model.ROOT_NODE_KINDS and n is not node]
+        options = {NONE_OPTION: None, **{label: n["id"] for label, n in _unique_labels(others).items()}}
+        signature = (
+            (node["id"], node["label"], tuple(node["details"].items()), tuple(labels.items()), tuple(links), tuple(options.items()))
+            if node
+            else None
+        )
         if signature == self._detail_signature:
             return
         self._detail_signature = signature
-        self._fields = {}
+        self._fields, self._links = {}, {}
         if node is None:
             self.detail[:] = [pn.pane.Markdown("Click a node to show its details.", margin=(0, 10))]
             return
         if node["kind"] == "schema":
-            body = [
-                pn.pane.Markdown(f"**{node['label']}** (schema, read-only)", margin=(0, 10)),
-                pn.pane.Markdown("Schema nodes cannot be edited in the graph.", margin=(0, 10)),
+            self.detail[:] = [
+                pn.pane.Markdown(f"**{node['label']}** (schema)", margin=(0, 10)),
+                pn.pane.Markdown(SCHEMA_NODE_TEXT, margin=(0, 10)),
             ]
-            self.detail[:] = body
             return
         body = [pn.pane.Markdown(f"**{node['label']}** ({node['kind']})", margin=(0, 10))]
         for compact, value in node["details"].items():
-            key = node["detail_keys"].get(compact)
-            title = compact if key is None or key == compact else f"{key} ({compact})"
-            field = pn.widgets.TextInput(name=title, value=str(value), sizing_mode="stretch_width")
+            field = pn.widgets.TextInput(name=labels[compact], value=str(value), sizing_mode="stretch_width")
             self._fields[compact] = (field, value)
             body.append(field)
+        for key, label, value in links:
+            select = pn.widgets.Select(
+                name=label, options=options, value=value if value in options.values() else None, sizing_mode="stretch_width"
+            )
+            self._links[key] = (select, select.value)
+            body.append(select)
         apply_button = pn.widgets.Button(name="Apply", button_type="primary")
         apply_button.on_click(self._apply_clicked)
         body.append(apply_button)
@@ -362,15 +388,3 @@ class GraphPane:
         self.graph_data.object = graph_data_html(nodes, edges)
         self.message.object = f"⚠️ {state.graph_message}" if state.graph_message else ""
         self._render_detail(state)
-
-        entities = [n for n in nodes if n["kind"] in graph_model.ROOT_NODE_KINDS]
-        self._source_nodes = _unique_labels(entities)
-        self._target_nodes = _unique_labels(entities)
-        if list(self.source_select.options) != list(self._source_nodes):
-            self.source_select.options = list(self._source_nodes)
-        if list(self.target_select.options) != list(self._target_nodes):
-            self.target_select.options = list(self._target_nodes)
-        for select in (self.source_select, self.target_select):
-            if select.value not in select.options and select.options:
-                select.value = select.options[0]
-        self._update_property_options(state)

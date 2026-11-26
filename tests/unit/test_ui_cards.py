@@ -136,7 +136,8 @@ def test_editor_card_header_uses_document_color():
     from oold_playground import data
     from oold_playground.ui.style import text_color
 
-    for doc_id, color in data.DOC_COLORS.items():
+    for doc_id in data.DOC_IDS:
+        color = data.DOC_COLORS[doc_id]
         card, _ = make_card(doc_id)
         assert card.card.header_background == color
         assert card.card.header_color == text_color(color)
@@ -201,3 +202,49 @@ def test_controller_copy_insert_collapses_card_and_undo_expands_it():
     assert c.snippet_cards["json_schema"].card.collapsed is True
     c.undo()
     assert c.snippet_cards["json_schema"].card.collapsed is False
+
+
+def make_schema_editor():
+    calls = []
+    card = EditorCard(
+        None, lambda *a: calls.append(a), lambda *a: None, lambda *a: None,
+        standalone=True, title="Schema editor", header_color="#9aa0a6",
+    )
+    return card, calls
+
+
+def test_schema_editor_bind_and_unbind():
+    state = actions.insert_schema_reference(initial_state())
+    card, calls = make_schema_editor()
+    assert card.card.title == "Schema editor" and card.card.visible
+    card.bind(None, "No document")
+    card.render(state)
+    assert card.message.visible and card.message.object == "No document" and card.body.visible is False
+    card.bind("person_schema")
+    card.render(state)
+    assert card.message.visible is False and card.body.visible is True
+    assert card.editor.value == state.text("person_schema")
+    assert card.validation_line.object
+    assert card.card.collapsed is False and card.card.visible is True
+    card.bind("organisation_schema")
+    card.render(state)
+    assert card.editor.value == state.text("organisation_schema")
+    assert calls == []
+
+
+def test_schema_editor_shows_no_blocks_and_reports_none():
+    state = actions.insert_json_schema(actions.insert_schema_reference(initial_state()))
+    assert state.blocks("person_schema")
+    card, calls = make_schema_editor()
+    card.bind("person_schema")
+    card.render(state)
+    assert card.editor.decorations == []
+    card.editor.param.update(value="a: 1\n", decorations=[{"start_line": 1, "end_line": 1, "color": "#d00000"}])
+    assert calls == [("person_schema", "a: 1\n", ())]
+
+
+def test_schema_editor_ignores_visible_and_expanded_editors():
+    card, _ = make_schema_editor()
+    card.bind("organisation_schema")
+    card.render(initial_state())  # organisation_schema is not in visible_editors or expanded_editors
+    assert card.card.visible is True and card.card.collapsed is False

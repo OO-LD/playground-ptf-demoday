@@ -77,7 +77,7 @@ def test_reset_restores_the_initial_state(pg):
     initial = state(pg)
     pg.run_steps(5)
     pg.click_node(YELLOW)  # a selected node: Reset shows the hint again
-    assert pg.detail_value("name (schema:name)") == "Alice"
+    assert pg.detail_value("name") == "Alice"
     pg.click("Add more Persons")
     pg.expect_graph(5, 5)
     assert pg.is_enabled("Undo")
@@ -96,7 +96,7 @@ def test_reset_after_undo_and_graph_edit(pg):
     initial = state(pg)
     pg.run_steps(3)
     pg.click_node(YELLOW)
-    pg.card("Node details").get_by_label("name (schema:name)", exact=True).fill("Alicia")
+    pg.card("Node details").get_by_label("name", exact=True).fill("Alicia")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
     pg.wait_text(PERSON_INSTANCE, lambda t: "name: Alicia" in t)
     pg.click("Undo")

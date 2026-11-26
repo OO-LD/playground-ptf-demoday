@@ -116,7 +116,7 @@ def example_doc_id(kind: str, number: int) -> str:
 
 
 def initial_state() -> PlaygroundState:
-    docs = {doc_id: data.document_text(doc_id) for doc_id in data.DOC_IDS}
+    docs = {doc_id: data.document_text(doc_id) for doc_id in (*data.DOC_IDS, *data.SCHEMA_ONLY_DOC_IDS)}
     return PlaygroundState(
         documents=FrozenDict(docs),
         formats=FrozenDict({doc_id: "yaml" for doc_id in docs}),

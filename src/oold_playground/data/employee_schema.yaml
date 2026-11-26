@@ -1,0 +1,39 @@
+'@context':
+  foaf: http://xmlns.com/foaf/0.1/
+  schema: https://schema.org/
+  id: '@id'
+  full_name: foaf:name
+  email:
+    '@id': foaf:mbox
+    '@type': '@id'
+  employed_at:
+    '@reverse': foaf:member
+    '@type': '@id'
+x-oold-context:
+  full_name:
+    schema:name: {}
+  email:
+    schema:email:
+      x-sssom:
+        predicate_id: skos:closeMatch
+  employed_at:
+    schema:worksFor:
+      '@type': '@id'
+      x-sssom:
+        predicate_id: skos:exactMatch
+title: Employee
+description: Employee schema of Globex Corp.
+type: object
+required:
+  - id
+  - full_name
+properties:
+  id:
+    type: string
+  full_name:
+    type: string
+  email:
+    type: string
+    format: iri
+  employed_at:
+    type: string

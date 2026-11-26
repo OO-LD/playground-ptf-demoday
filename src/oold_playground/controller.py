@@ -6,10 +6,10 @@ render. A rejected graph edit sets the message in the state but does not enter t
 """
 
 from . import data
-from .core import actions, graph_model
+from .core import actions, graph_model, snippets
 from .core.history import History
 from .core.state import PlaygroundState, initial_state
-from .ui.editor_card import EditorCard
+from .ui.editor_card import SCHEMA_EDITOR_COLOR, SCHEMA_EDITOR_TITLE, EditorCard
 from .ui.graph_pane import GraphPane
 from .ui.layout import Page
 from .ui.snippet_card import SnippetCard
@@ -25,7 +25,16 @@ class Controller:
         self.snippet_cards = {
             snippet_id: SnippetCard(snippet_id, self.on_insert_snippet, self.on_toggle_snippet) for snippet_id in ("context", "json_schema")
         }
-        self.graph = GraphPane(self.on_graph_edits)
+        self.schema_editor = EditorCard(
+            None,
+            self.on_schema_edit,
+            self.on_format,
+            self.on_toggle,
+            standalone=True,
+            title=SCHEMA_EDITOR_TITLE,
+            header_color=SCHEMA_EDITOR_COLOR,
+        )
+        self.graph = GraphPane(self.on_graph_edits, self.schema_editor)
         self.page = Page(
             self.editor_cards,
             self.snippet_cards,
@@ -57,6 +66,12 @@ class Controller:
 
     def on_edit(self, doc_id: str, text: str, decorations) -> None:
         self.apply(actions.edit_text, doc_id, text, decorations)
+
+    def on_schema_edit(self, doc_id: str, text: str, decorations) -> None:
+        """Edit from the schema editor: it has no color blocks, so the blocks of the document are
+        kept and moved to their lines in the new text."""
+        blocks = snippets.remap_blocks(self.state.text(doc_id), text, self.state.blocks(doc_id))
+        self.apply(actions.edit_text, doc_id, text, blocks)
 
     def on_format(self, doc_id: str, fmt: str) -> None:
         self.apply(actions.switch_format, doc_id, fmt)
@@ -105,6 +120,7 @@ class Controller:
     def render(self) -> None:
         for card in self.editor_cards.values():
             card.render(self.state)
+        self.schema_editor.render(self.state)
         for card in self.snippet_cards.values():
             card.render(self.state)
         self.graph.render(self.state)

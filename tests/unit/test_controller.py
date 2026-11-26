@@ -91,7 +91,7 @@ def test_toggle_is_not_a_history_entry(app):
     assert "person_schema" not in app.state.expanded_editors
 
 
-def test_graph_delete_link_and_add_link_roundtrip(app):
+def test_graph_delete_link_and_select_link_roundtrip(app):
     run_steps(app)
     before = len(app.history)
     app.graph.network.handle_network_event(
@@ -101,11 +101,42 @@ def test_graph_delete_link_and_add_link_roundtrip(app):
     assert len(app.history) == before + 1
     assert "works_for" not in app.state.text("person_instance")
     assert app.graph.summary.object == "Graph: 4 nodes, 2 edges"
-    app.graph.source_select.value = "Alice"
-    app.graph.target_select.value = "ACME Inc."
-    press(app.graph.add_button)
+    app.graph.network.handle_network_event("click", {"nodes": [data.ALICE_IRI]})
+    app.graph._links["works_for"][0].value = data.ACME_IRI
+    app.graph._apply_clicked()
     assert "works_for" in app.state.text("person_instance")
     assert app.graph.summary.object == "Graph: 4 nodes, 3 edges"
+    app.graph._links["works_for"][0].value = None
+    app.graph._apply_clicked()
+    assert "works_for" not in app.state.text("person_instance")
+
+
+def test_schema_editor_edit_keeps_and_moves_the_left_blocks(app):
+    run_steps(app)
+    blocks = app.state.blocks("person_schema")
+    assert blocks
+    app.graph.network.handle_network_event("click", {"nodes": [data.PERSON_SCHEMA_IRI]})
+    editor = app.schema_editor
+    assert editor.doc_id == "person_schema" and editor.editor.decorations == []
+    lines = app.state.text("person_schema").splitlines()
+    start = min(b[0] for b in blocks)  # first line of the first block, 1-based
+    lines.insert(start - 1, "description: Inserted")
+    editor.editor.value = "\n".join(lines) + "\n"
+    assert app.state.text("person_schema").splitlines()[start - 1] == "description: Inserted"
+    moved = app.state.blocks("person_schema")
+    assert [tuple(b) for b in moved] == [(s + 1, e + 1, c) for s, e, c in blocks]
+    # the left box shows the same text with the moved blocks, the schema editor shows none
+    left = app.editor_cards["person_schema"].editor
+    assert left.value == editor.editor.value
+    assert left.decorations == [{"start_line": s, "end_line": e, "color": c} for s, e, c in moved]
+    assert editor.editor.decorations == []
+
+
+def test_edit_in_the_left_box_shows_in_the_schema_editor(app):
+    run_steps(app)
+    app.graph.network.handle_network_event("click", {"nodes": [data.PERSON_SCHEMA_IRI]})
+    app.editor_cards["person_schema"].editor.value = app.state.text("person_schema") + "# note\n"
+    assert app.schema_editor.editor.value.endswith("# note\n")
 
 
 def test_add_and_delete_example(app):
@@ -143,3 +174,4 @@ def test_reset_shows_the_node_details_hint(app):
     assert app.graph._fields
     press(app.page.reset)
     assert "Click a node" in app.graph.detail[0].object
+    assert app.schema_editor.doc_id is None

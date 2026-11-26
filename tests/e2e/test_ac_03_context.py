@@ -22,6 +22,6 @@ def test_context_snippet(pg):
     assert any("schema:name" in line for line in block_lines)
 
     pg.click_node(YELLOW)
-    # the detail form labels a mapped field with the key and the compact IRI (AC 3)
-    assert pg.detail_value("name (schema:name)") == "Alice"
-    assert pg.detail_value("email (schema:email)") == "alice@example.org"
+    # the detail form labels a field with the key (AC 3)
+    assert pg.detail_value("name") == "Alice"
+    assert pg.detail_value("email") == "alice@example.org"

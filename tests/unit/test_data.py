@@ -67,3 +67,12 @@ def test_organisation_examples_validate():
     for example in examples:
         jsonschema.validate(example, schema)
         assert example["$schema"] == data.ORGANISATION_SCHEMA_IRI
+
+
+def test_employee_schema_is_a_schema_only_document():
+    assert data.SCHEMA_ONLY_DOC_IDS == ("employee_schema",)
+    assert "employee_schema" not in data.DOC_IDS
+    assert len(data.DOC_IDS) == 4
+    assert data.SCHEMA_IRIS["employee_schema"] == data.EMPLOYEE_SCHEMA_IRI
+    assert "employee_schema" in data.DOC_COLORS
+    assert yaml.safe_load(data.read_text("employee_schema.yaml"))["title"] == "Employee"

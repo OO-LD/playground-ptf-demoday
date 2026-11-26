@@ -4,6 +4,7 @@ import time
 
 from conftest import ORG_INSTANCE, ORG_SCHEMA, PERSON_INSTANCE, PERSON_SCHEMA
 from oold_playground import data
+from playwright.sync_api import expect
 
 PERSONS, ORGANISATIONS = "Add more Persons", "Add more Organisations"
 
@@ -24,7 +25,8 @@ def test_add_more_persons_and_organisations(pg):
     for clicks in range(1, 6):
         pg.click(PERSONS)
         pg.expect_graph(nodes + clicks, edges + 2 * clicks)
-        assert pg.is_enabled(PERSONS) == (clicks < 5)
+        button = expect(pg.page.get_by_role("button", name=PERSONS, exact=True))
+        button.to_be_enabled() if clicks < 5 else button.to_be_disabled()
     nodes, edges = pg.graph()
     assert (nodes, edges) == (9, 13)
     pg.wait_graph_data(lambda g: len(g["edges"]) == 13)
@@ -43,10 +45,10 @@ def test_add_more_persons_and_organisations(pg):
         assert pg.is_enabled(ORGANISATIONS) == (clicks < 5)
     assert pg.graph() == (14, 18)
     assert not pg.is_enabled(PERSONS) and not pg.is_enabled(ORGANISATIONS)
-    # the entities are listed (persons without the context of step 3 are labeled by the id) in the "Add link" form
-    sources = pg.link_sources()
+    # the entities are in the graph (persons without the context of step 3 are labeled by the id)
+    labels = [n["label"] for n in pg.graph_data()["nodes"]]
     for name in ("bob", "frank", "ACME Inc.", "Globex Corp.", "Stark Industries"):
-        assert name in sources, sources
+        assert name in labels, labels
 
 
 def badge_with_check(pg) -> bool:
@@ -90,8 +92,9 @@ def test_new_person_links_to_the_newest_organisation(pg):
     pg.click(ORGANISATIONS)
     pg.expect_graph(6, 5)
     pg.click(PERSONS)
-    pg.expect_graph(7, 7)
-    pg.wait_graph_data(lambda g: len(g["edges"]) == 7)
+    # the new Person is an Employee: its schema node, HasSchema, foaf:member and schema:worksFor
+    pg.expect_graph(8, 8)
+    pg.wait_graph_data(lambda g: len(g["edges"]) == 8)
     graph = pg.graph_data()
     labels = {n["id"]: n["label"] for n in graph["nodes"]}
     works_for = [e for e in pg.edges("property") if e["label"] == "schema:worksFor"]

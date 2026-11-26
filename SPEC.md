@@ -285,7 +285,7 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 ### 9.2 Nodes
 
 - One node for each instance document. One document describes one entity.
-- One node for each schema that an instance references.
+- One node for each schema that an instance references (Person, Organisation and Employee).
 - Node label: the value mapped to `schema:name`. If there is none, the last part of the `id`.
 - Node color: the document color (section 6.4).
 
@@ -294,6 +294,12 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 - `HasSchema`: from an instance node to the node of its schema.
 - One edge for each property that the context maps to an IRI and whose value is the IRI of
   another entity in the graph. Edge label: the compact IRI, for example `schema:worksFor`.
+- The Employee schema maps `employed_at` to `foaf:member` with `@reverse` (primary mapping) and
+  lists `schema:worksFor` as `exactMatch` synonym in `x-oold-context`. An Employee that works for
+  an Organisation gives two edges: `foaf:member` from the Organisation to the Employee and
+  `schema:worksFor` from the Employee to the Organisation. Both belong to the property
+  `employed_at`. Further `x-oold-context` mappings (`full_name` as `schema:name`, `email` as
+  `schema:email`) are used for the expansion, so that `schema:name` gives the node label.
 - Properties with literal values (for example `schema:name`) are not edges. The node details show
   them.
 - Properties that the context does not map do not appear in the graph.
@@ -302,20 +308,33 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 
 The graph and the documents update each other in both directions.
 
-The graph has no drawing mode. Graph edits use a detail form, a right-click menu and an
-"Add link" form (decided after the spike, see feasibility/RESULTS.md Test 4).
+The graph has no drawing mode. Graph edits use a detail form with a select for each link
+property and a right-click menu. A "Schema editor" card next to the detail form edits the schema
+documents (it replaces the earlier "Add link" form, see feasibility/RESULTS.md Test 4 for the
+history).
 
 | Action in the graph | Control | Effect on the document |
 |---|---|---|
 | Change a value in the node details | Detail form after a click on a node | The property in the instance document changes |
 | Rename a node | `name` field in the detail form | The property mapped to `schema:name` changes |
-| Add a link between two entity nodes | "Add link" form: source, property (context mappings with `@id` values), target | The value is added to the source document |
+| Set or change a link | Select of the link property in the node details (options: "(none)" and the other entity nodes), then "Apply" | The IRI of the target is set in the source document. "(none)" removes the property |
 | Delete a link | Right-click on the edge, "Delete link" | The property is removed from the source document |
 | Delete an example entity node | Right-click on the node, "Delete" | The example document is removed |
 
 - The playground rejects a graph action that would make a document invalid against its schema. The
   graph returns to the previous state and shows the reason.
-- Schema nodes and `HasSchema` edges cannot be edited in the graph.
+- Schema nodes and `HasSchema` edges cannot be edited in the graph. A click on a schema node
+  shows the text "Schema nodes can be edited in the schema editor on the right." and binds the
+  "Schema editor" card to that schema document. The card has the format switch and the
+  validation line of the left boxes and shows no color blocks. An edit in it keeps the color
+  blocks of the left box and moves them with the text. A click on an instance node shows
+  "Instance nodes can only be edited through the form editor to the left." in the card, with no
+  editor. With no node selected the card shows "Select a node in the graph.".
+- A term with `@type: @id` is a link property (a select in the node details) unless its property
+  in the schema has a `format` keyword. The Employee schema gives `email` `format: iri`, so the
+  mailto IRI stays a text field, also when the Employee has no email.
+- Node details label each field with the `title` of the property in the schema of the node, or
+  with the document key when there is none (no compact IRI in the label).
 - Graph changes to the editor documents do not create color blocks.
 
 ## 10. Technical base
@@ -385,5 +404,6 @@ The author confirmed these points on 2026-11-19. They are part of the spec above
 4. The YAML/JSON switch removes the color blocks of that editor.
 5. The graph rejects actions that make a document invalid. In addition, an "Undo" button reverses
    mistakes (section 7.5).
-6. Schema nodes and `HasSchema` edges cannot be edited in the graph.
+6. Schema nodes and `HasSchema` edges cannot be edited in the graph. Schema documents are edited
+   in the "Schema editor" card.
 7. The validation line shows only the first error.

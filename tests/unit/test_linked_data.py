@@ -61,3 +61,32 @@ def test_no_network(monkeypatch):
     assert ld.expand(INSTANCE, SCHEMAS)
     with pytest.raises(ld.LinkedDataError):
         ld.expand({"@context": "https://unknown.example/ctx", "a": "b"}, SCHEMAS)
+
+
+FOAF = "http://xmlns.com/foaf/0.1/"
+EMPLOYEE_IRI = "https://example.org/schema/Employee"
+ORG = "https://example.org/org/globex"
+
+
+def employee_schemas():
+    from oold_playground import data
+    import yaml
+
+    return {EMPLOYEE_IRI: yaml.safe_load(data.read_text("employee_schema.yaml"))}
+
+
+def test_employee_synonyms():
+    employee = {
+        "$schema": EMPLOYEE_IRI,
+        "id": "https://example.org/person/bob",
+        "full_name": "Bob",
+        "email": "mailto:bob@example.org",
+        "employed_at": ORG,
+    }
+    node = ld.expand(employee, employee_schemas())[0]
+    assert node[FOAF + "name"] == [{"@value": "Bob"}]
+    assert node["https://schema.org/name"] == [{"@value": "Bob"}]
+    assert "https://schema.org/email" not in node
+    assert node[FOAF + "mbox"] == [{"@id": "mailto:bob@example.org"}]
+    assert node["@reverse"][FOAF + "member"] == [{"@id": ORG}]
+    assert node["https://schema.org/worksFor"] == [{"@id": ORG}]

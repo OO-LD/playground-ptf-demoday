@@ -56,7 +56,9 @@ section 11) that checks it.
 | F-42 | `HasSchema` edges, and one edge per mapped property whose value is the IRI of another entity. Literal values only in node details. | §9.3 | 2, 3, 6 |
 | F-43 | Graph edits change the documents as listed in §9.4. | §9.4 | 10, 11 |
 | F-44 | A graph edit that would make a document invalid is rejected, with the reason shown. | §9.4 | none (add test) |
-| F-45 | Schema nodes and `HasSchema` edges cannot be edited in the graph. | §9.4 | none (add test) |
+| F-45 | Schema nodes and `HasSchema` edges cannot be edited in the graph. A click on a schema node binds the "Schema editor" card (format switch, validation line, no color blocks, left blocks kept) to its document. A click on an instance node shows that instance nodes are edited in the form editor. | §9.4 | none (add test) |
+| F-47 | Node details label a field with the `title` of the property in the schema, else with the document key. Each link property of the schema context (a `@type: @id` term whose schema property has no `format` keyword) has a select ("(none)" and the other entity nodes) that "Apply" writes to the document. There is no "Add link" form. | §9.4 | none (add test) |
+| F-48 | The Employee schema maps `employed_at` to `foaf:member` (`@reverse`, primary) and lists `schema:worksFor` as `exactMatch` synonym in `x-oold-context`. `email` has `format: iri`. The graph has the edges `foaf:member` (Organisation to Employee) and `schema:worksFor` (Employee to Organisation). | §9.3 | none (add test) |
 | F-46 | A change in an editor updates the graph. | §9.1 | 10 |
 
 ## 2. Non-functional requirements
@@ -125,7 +127,7 @@ final place. `feasibility/` stays as a record of the test.
 |---|---|---|
 | `editor_card.py` | Collapsible card: header with title and color, `DecoratedMonacoEditor`, YAML/JSON switch, validation line. Sends edits to the controller, receives text and color blocks. | F-04, F-20 to F-24 |
 | `snippet_card.py` | Collapsible card with step number, colored header, read-only snippet text, "Insert snippet to schema" button, fixed note. | F-03, F-11, F-12 |
-| `graph_pane.py` | Wraps the panelini `GraphDetailTool`. Sets nodes and edges from `graph_model`. Converts its events (node edit, edge add and delete, node delete) into graph edits. Shows rejected edits. Offers a property selection when an edge is added. | F-41 to F-46 |
+| `graph_pane.py` | Wraps the panelini `GraphDetailTool`. Sets nodes and edges from `graph_model`. Converts its events (node edit, edge add and delete, node delete) into graph edits. Shows rejected edits. Shows the link selects of the node details and binds the schema editor to the clicked schema node. | F-41 to F-46 |
 | `layout.py` | Builds the page, step controls, "Add more ...", "Undo" and "Reset" buttons. | F-01, F-03, F-16, F-31, F-32 |
 | Controller (in `app.py` or `controller.py`) | Holds the current state and the history. Each action: push state, compute new state with core functions, render editors and graph from the new state. | All |
 

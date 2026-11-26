@@ -284,15 +284,15 @@ def test_new_person_links_to_acme_without_example_organisation():
 def test_new_person_links_to_the_newest_example_organisation():
     s = a.add_example(linked_state(), "organisation")
     s = a.add_example(a.add_example(s, "organisation"), "person")
-    assert parsed(s, "person_example_1")["works_for"] == parsed(s, "organisation_example_2")["id"]
+    assert parsed(s, "person_example_1")["employed_at"] == parsed(s, "organisation_example_2")["id"]
     # the newest by order of addition, not by number: number 1 is free again and added last
     s = a.graph_edit(s, {"type": "delete_example", "doc_id": "organisation_example_1"})
     s = a.add_example(s, "organisation")
     assert s.added_examples[-1] == "organisation_example_1"
     s = a.add_example(s, "person")
-    assert parsed(s, "person_example_2")["works_for"] == parsed(s, "organisation_example_1")["id"]
+    assert parsed(s, "person_example_2")["employed_at"] == parsed(s, "organisation_example_1")["id"]
     # an earlier person keeps its link
-    assert parsed(s, "person_example_1")["works_for"] == parsed(s, "organisation_example_2")["id"]
+    assert parsed(s, "person_example_1")["employed_at"] == parsed(s, "organisation_example_2")["id"]
 
 
 def test_new_person_falls_back_to_acme_when_all_example_organisations_are_deleted():
@@ -310,7 +310,7 @@ def test_example_person_links_appear_as_worksfor_edges_and_stay_valid():
     links = [e for e in edges if e["label"] == "schema:worksFor" and e["to"] == org_iri]
     assert len(links) == 2
     for doc_id in ("person_example_1", "person_example_2"):
-        result = validation.validate(s.text(doc_id), s.fmt(doc_id), parsed(s, "person_schema"))
+        result = validation.validate(s.text(doc_id), s.fmt(doc_id), parsed(s, "employee_schema"))
         assert result.kind == validation.VALID, result
 
 
@@ -322,3 +322,25 @@ def test_add_example_collapses_the_four_documents_and_undo_restores_them():
         s2 = commit(h, s, a.add_example, kind)
         assert not set(s2.expanded_editors) & set(data.DOC_IDS)
         assert h.undo() == s
+
+
+def _ready_state():
+    return a.link_both(a.add_second_node(a.insert_json_schema(a.insert_context(a.insert_schema_reference(initial_state())))))
+
+
+def test_person_example_is_person_before_and_employee_after_organisation_example():
+    s = _ready_state()
+    s = a.add_example(s, "person")
+    person = parsed(s, "person_example_1")
+    assert person["$schema"] == data.PERSON_SCHEMA_IRI
+    assert "works_for" in person and "employed_at" not in person
+    s = a.add_example(s, "organisation")
+    org_id = parsed(s, "organisation_example_1")["id"]
+    s = a.add_example(a.add_example(s, "person"), "person")
+    employee = parsed(s, "person_example_2")
+    assert employee["$schema"] == data.EMPLOYEE_SCHEMA_IRI
+    assert employee["employed_at"] == org_id
+    assert employee["full_name"]
+    assert employee["job_title"] == data.example_documents("person")[1]["job_title"]
+    assert "name" not in employee and "works_for" not in employee
+    assert parsed(s, "person_example_3")["email"].startswith("mailto:")

@@ -42,9 +42,16 @@ orange outline.
    for the newest added Organisation, or for ACME when there is none. The four main documents collapse.
 
 After step 6: add more examples, click a node to edit its values, right-click
-a link to delete it, or use the "Add link" form. Every change in the graph changes the documents,
-and every change in an editor changes the graph. Undo reverses the last change, Reset restores
-the start.
+a link to delete it, or change a link with the select of its property in the node details.
+Every change in the graph changes the documents, and every change in an editor changes the graph.
+Undo reverses the last change, Reset restores the start.
+
+The node details label each field with the `title` of the property in the schema, or with the
+document key when the schema has no title. Click a schema node to edit that schema in the
+"Schema editor" next to the node details. The Schema editor shows no color blocks, and the
+boxes on the left keep theirs. Persons that "Add more Persons" creates after an example
+Organisation use the Employee schema (FOAF `foaf:member` as primary mapping, `schema:worksFor`
+and `schema:name` as `x-oold-context` mappings). The graph shows both edges.
 
 ## Project structure
 

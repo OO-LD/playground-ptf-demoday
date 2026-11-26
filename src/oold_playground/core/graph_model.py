@@ -23,7 +23,6 @@ Rules:
 Graph edits are dicts with a "type":
   {"type": "set_value", "doc_id", "key", "value"}
   {"type": "rename", "doc_id", "name"}
-  {"type": "add_link", "source_doc_id", "property_key", "target_iri"}
   {"type": "delete_link", "source_doc_id", "property_key"}
   {"type": "delete_example", "doc_id"}
 apply_graph_edit returns (state, error). A rejected edit returns the old state with `graph_message`
@@ -35,7 +34,7 @@ from . import documents, linked_data, snippets, validation
 from .state import PlaygroundState
 
 SCHEMA_ORG_NAME = "https://schema.org/name"
-SCHEMA_DOC_IDS = ("person_schema", "organisation_schema")
+SCHEMA_DOC_IDS = ("person_schema", "organisation_schema", "employee_schema")
 INSTANCE_DOC_IDS = ("person_instance", "organisation_instance")
 ROOT_NODE_KINDS = ("instance", "example")
 
@@ -128,13 +127,18 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
         label = str(names[0].get("@value")) if names and "@value" in names[0] else _last_part(iri)
         details, detail_keys, link_keys = {}, {}, {}
         for key in doc:
-            predicate = linked_data.property_iri(context, key)
-            values = expanded.get(predicate) if predicate else None
-            if key == "$schema" or not values or len(values) != 1:
+            info = linked_data.property_info(context, key)
+            if key == "$schema" or info is None:
+                continue
+            predicate, reverse = info
+            values = (expanded.get("@reverse") or {}).get(predicate) if reverse else expanded.get(predicate)
+            if not values or len(values) != 1:
                 continue
             value = values[0]
             if set(value) == {"@id"} and value["@id"] in node_ids:
-                link_keys[key] = (predicate, value["@id"])
+                link_keys[key] = (predicate, value["@id"], reverse)
+                continue
+            if reverse:
                 continue
             literal = value["@id"] if set(value) == {"@id"} else value.get("@value")
             if isinstance(literal, (str, int, float, bool)):
@@ -165,17 +169,31 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
                 "arrows": "to",
                 "kind": "has_schema",
             })
-        for key, (predicate, target) in link_keys.items():
+        schema = schemas.get(schema_iri) if isinstance(schema_iri, str) else None
+        for key, (predicate, target, reverse) in link_keys.items():
             edges.append({
                 "id": f"property:{doc_id}:{key}",
-                "from": iri,
-                "to": target,
+                "from": target if reverse else iri,
+                "to": iri if reverse else target,
                 "label": compact_iri(context, predicate),
                 "arrows": "to",
                 "kind": "property",
                 "property": key,
                 "callback_name_dict": {"delete": "Delete link"},
             })
+            # Forward edges of the exactMatch synonyms of the term (x-oold-context)
+            for synonym in linked_data.synonym_iris(schema, key) if schema else []:
+                if {"@id": target} in expanded.get(synonym, []):
+                    edges.append({
+                        "id": f"property:{doc_id}:{key}:{synonym}",
+                        "from": iri,
+                        "to": target,
+                        "label": compact_iri(context, synonym),
+                        "arrows": "to",
+                        "kind": "property",
+                        "property": key,
+                        "callback_name_dict": {"delete": "Delete link"},
+                    })
     for schema_iri, schema_doc_id in schema_nodes.items():
         title = schemas[schema_iri].get("title")
         nodes.append({
@@ -236,19 +254,6 @@ def apply_graph_edit(state: PlaygroundState, edit: dict) -> tuple[PlaygroundStat
             doc[keys[0]] = edit["name"]
 
         return _edit_document(state, edit["doc_id"], rename)
-    if kind == "add_link":
-        key, target = edit["property_key"], edit["target_iri"]
-        nodes, _ = build(state)
-        entity_ids = {n["id"] for n in nodes if n["kind"] in ROOT_NODE_KINDS}
-
-        def add(doc, context):
-            if not is_link_term(context, key):
-                return f"{key} is not mapped to an IRI value in the context"
-            if target not in entity_ids:
-                return f"{target} is not an entity in the graph"
-            doc[key] = target
-
-        return _edit_document(state, edit["source_doc_id"], add)
     if kind == "delete_link":
         key = edit["property_key"]
 

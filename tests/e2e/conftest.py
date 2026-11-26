@@ -36,6 +36,9 @@ ORG_INSTANCE = "Organisation instance"
 ORG_SCHEMA = "Organisation schema"
 CONTEXT_SNIPPET = "JSON-LD context snippet"
 SCHEMA_SNIPPET = "JSON Schema snippet"
+SCHEMA_EDITOR = "Schema editor"
+SCHEMA_NODE_TEXT = "Schema nodes can be edited in the schema editor on the right."
+INSTANCE_NODE_TEXT = "Instance nodes can only be edited through the form editor to the left."
 
 # Text and color blocks (decorations with class pl-deco-<hex>) of the Monaco model of one editor
 _EDITOR_JS = """el => {
@@ -284,19 +287,46 @@ class Playground:
             text,
         )
 
-    def link_sources(self) -> list[str]:
-        """Options of "Source" in the "Add link" form: the labels of the entity nodes."""
-        return self.card("Add link").get_by_label("Source", exact=True).locator("option").all_inner_texts()
+    def link_select(self, label: str):
+        """The select of a link property in the node details (a node must be selected)."""
+        return self.card("Node details").get_by_label(label, exact=True)
 
-    def wait_sources(self, expected: list[str], timeout: float = 15.0) -> None:
+    def link_options(self, label: str) -> list[str]:
+        """Options of the link select with the label in the node details."""
+        return self.link_select(label).locator("option").all_inner_texts()
+
+    def wait_link_options(self, label: str, expected: list[str], timeout: float = 15.0) -> None:
         end = time.time() + timeout
         last: list[str] = []
         while time.time() < end:
-            last = self.link_sources()
+            try:
+                last = self.link_options(label)
+            except Exception:  # the form is being re-rendered
+                last = []
             if last == expected:
                 return
             time.sleep(0.1)
-        raise AssertionError(f'"Add link" sources {last} != {expected}')
+        raise AssertionError(f"options of {label!r} {last} != {expected}")
+
+    def choose_link(self, label: str, option: str) -> None:
+        self.link_select(label).select_option(label=option)
+
+    def apply_details(self) -> None:
+        self.card("Node details").get_by_role("button", name="Apply", exact=True).click()
+
+    def wait_message_empty(self, timeout: float = 15.0) -> None:
+        """Wait until the message line of the graph pane is empty."""
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.message() == "":
+                return
+            time.sleep(0.1)
+        raise AssertionError(f"message line not empty: {self.message()!r}")
+
+    def wait_labels(self, predicate, timeout: float = 15.0) -> list[str]:
+        """Wait until the list of node labels of the graph data matches the predicate."""
+        data = self.wait_graph_data(lambda g: predicate([n["label"] for n in g["nodes"]]), timeout)
+        return [n["label"] for n in data["nodes"]]
 
     def message(self) -> str:
         """The message line of the graph pane (empty when none)."""

@@ -74,7 +74,7 @@ def test_step_6_names_both_buttons_and_the_link():
 
 def test_after_step_6_the_guide_points_to_more_and_to_graph_edits():
     current = guide.guide_for(state_with(*ORDER))
-    for text in ("Add more Persons", "Add more Organisations", "click a node", "right-click a link", "Add link"):
+    for text in ("Add more Persons", "Add more Organisations", "click a node", "right-click a link", "select in the node details"):
         assert text in current.click
     assert current.controls == ()
 

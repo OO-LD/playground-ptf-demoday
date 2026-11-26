@@ -60,6 +60,6 @@ done:
   title: All 6 steps are done, now explore
   click: >-
     Click "Add more Persons" or "Add more Organisations" again, click a node to change its values,
-    right-click a link to delete it, or use the "Add link" form below the graph.
+    right-click a link to delete it, or change a link with the select in the node details.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
   control: []

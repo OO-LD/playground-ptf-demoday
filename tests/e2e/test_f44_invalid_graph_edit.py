@@ -17,8 +17,8 @@ def test_invalid_graph_edit_is_rejected_with_reason(pg):
     before = pg.text(PERSON_INSTANCE)
 
     pg.click_node(YELLOW)
-    assert pg.detail_value("name (schema:name)") == "Alice"
-    pg.card("Node details").get_by_label("name (schema:name)", exact=True).fill("")
+    assert pg.detail_value("name") == "Alice"
+    pg.card("Node details").get_by_label("name", exact=True).fill("")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
 
     # the reason is shown above the graph, the document is unchanged
@@ -31,7 +31,7 @@ def test_invalid_graph_edit_is_rejected_with_reason(pg):
     pg.wait_validation(PERSON_INSTANCE, r"^✅")
 
     # a valid edit in the same form is accepted and clears the message
-    pg.card("Node details").get_by_label("name (schema:name)", exact=True).fill("Alicia")
+    pg.card("Node details").get_by_label("name", exact=True).fill("Alicia")
     pg.card("Node details").get_by_role("button", name="Apply", exact=True).click()
     pg.wait_text(PERSON_INSTANCE, lambda t: "name: Alicia" in t)
-    assert pg.message() == ""
+    pg.wait_message_empty()

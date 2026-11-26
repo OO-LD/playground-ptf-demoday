@@ -8,6 +8,7 @@ import yaml
 # Document ids and IRIs used throughout the playground
 PERSON_SCHEMA_IRI = "https://example.org/schema/Person"
 ORGANISATION_SCHEMA_IRI = "https://example.org/schema/Organisation"
+EMPLOYEE_SCHEMA_IRI = "https://example.org/schema/Employee"
 ALICE_IRI = "https://example.org/person/alice"
 ACME_IRI = "https://example.org/org/acme"
 
@@ -16,7 +17,11 @@ DOC_IDS = ("person_instance", "person_schema", "organisation_instance", "organis
 SCHEMA_IRIS = {
     "person_schema": PERSON_SCHEMA_IRI,
     "organisation_schema": ORGANISATION_SCHEMA_IRI,
+    "employee_schema": EMPLOYEE_SCHEMA_IRI,
 }
+
+# Schema documents that have no editor card in the left column
+SCHEMA_ONLY_DOC_IDS = ("employee_schema",)
 
 # Colors of the documents (nodes and editor headers)
 DOC_COLORS = {
@@ -24,6 +29,7 @@ DOC_COLORS = {
     "person_schema": "#1f5fd6",
     "organisation_instance": "#7a5c8c",
     "organisation_schema": "#f07800",
+    "employee_schema": "#138a8a",
 }
 
 EXAMPLE_COUNT = 5
