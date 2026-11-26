@@ -36,8 +36,10 @@ OPTIONS = {
     "layout": {"randomSeed": 1},
 }
 
-# Fixed layout (no physics): schema nodes in the top row, the instances of a schema in a row
-# below it. The Person group is on the left, the Organisation group on the right.
+# Fixed layout (no physics). Rows from top to bottom: Employees; Employee schema and example
+# Organisations; Person schema and Organisation schema; Persons and the main Organisation.
+# The Person group is on the left, the Organisation group on the right. A node that the visitor
+# drags keeps the position where it was dropped (GraphPane._dragged).
 ROW_HEIGHT = 260
 NODE_SPACING = 280
 GROUP_GAP = 200
@@ -47,35 +49,48 @@ def _group(node: dict) -> str:
     return "person" if node["doc_id"].startswith("person") else "organisation"
 
 
+def _row(nodes: list[dict], center: int, y: int, positions: dict) -> None:
+    """Place the nodes in one row, centered at x = center."""
+    left = center - (len(nodes) - 1) * NODE_SPACING // 2
+    for i, node in enumerate(nodes):
+        positions[node["id"]] = (left + i * NODE_SPACING, y)
+
+
 def layout_positions(nodes: list[dict]) -> dict[str, tuple[int, int]]:
     """Fixed x and y for each node id. The same nodes always get the same positions."""
-    rows = {"person": [], "organisation": []}
-    for node in nodes:
-        if node["kind"] != "schema":
-            rows[_group(node)].append(node)
+    from oold_playground import data
+
+    instances = [n for n in nodes if n["kind"] != "schema"]
+    employees = [n for n in instances if n.get("schema") == data.EMPLOYEE_SCHEMA_IRI]
+    persons = [n for n in instances if _group(n) == "person" and n not in employees]
+    organisations = [n for n in instances if _group(n) == "organisation"]
     # Main instances first, then examples, so the main Person is next to the Organisations.
-    persons = sorted(rows["person"], key=lambda n: n["kind"] == "example", reverse=True)
-    organisations = sorted(rows["organisation"], key=lambda n: n["kind"] == "example")
-    person_width = max(len(persons), 1) * NODE_SPACING
+    persons = sorted(persons, key=lambda n: n["kind"] == "example", reverse=True)
+    main_organisations = [n for n in organisations if n["kind"] != "example"]
+    example_organisations = [n for n in organisations if n["kind"] == "example"]
     positions = {}
+    person_width = max(len(persons), 1) * NODE_SPACING
     for i, node in enumerate(persons):
         positions[node["id"]] = (i * NODE_SPACING - person_width + NODE_SPACING // 2, ROW_HEIGHT)
-    for i, node in enumerate(organisations):
-        positions[node["id"]] = (GROUP_GAP + i * NODE_SPACING + NODE_SPACING // 2, ROW_HEIGHT)
-    org_width = max(len(organisations), 1) * NODE_SPACING
-    centers = {"person": -person_width // 2, "organisation": GROUP_GAP + org_width // 2}
-    # A schema node sits above the middle of its instances (group center when it has none). Schema
-    # nodes closer than NODE_SPACING are pushed to the right, in the order of their x.
-    schema_x = {}
+    person_x = -person_width // 2
+    organisation_x = GROUP_GAP + NODE_SPACING // 2
+    # The main Organisation below its schema, example Organisations in the row above the schema,
+    # starting at the same x (mirrored at the schema row), then to the right.
+    for i, node in enumerate(main_organisations):
+        positions[node["id"]] = (organisation_x + i * NODE_SPACING, ROW_HEIGHT)
+    for i, node in enumerate(example_organisations):
+        positions[node["id"]] = (organisation_x + i * NODE_SPACING, -ROW_HEIGHT)
+    # Employees in the row above the Employee schema, which is above the Person schema.
+    _row(sorted(employees, key=lambda n: n["id"]), person_x, -2 * ROW_HEIGHT, positions)
+    schema_positions = {
+        data.PERSON_SCHEMA_IRI: (person_x, 0),
+        data.EMPLOYEE_SCHEMA_IRI: (person_x, -ROW_HEIGHT),
+        data.ORGANISATION_SCHEMA_IRI: (organisation_x, 0),
+    }
     for node in nodes:
         if node["kind"] == "schema":
-            xs = [positions[n["id"]][0] for n in nodes if n.get("schema") == node["id"] and n["id"] in positions]
-            schema_x[node["id"]] = sum(xs) // len(xs) if xs else centers[_group(node)]
-    previous = None
-    for node_id in sorted(schema_x, key=lambda i: (schema_x[i], i)):
-        x = schema_x[node_id] if previous is None else max(schema_x[node_id], previous + NODE_SPACING)
-        positions[node_id] = (x, 0)
-        previous = x
+            default = (person_x if _group(node) == "person" else organisation_x, 0)
+            positions[node["id"]] = schema_positions.get(node["id"], default)
     return positions
 
 
@@ -209,6 +224,10 @@ class GraphPane:
         self._nodes: list[dict] = []
         self._edges: list[dict] = []
         self._selected: str | None = None
+        # node id -> position where the visitor dropped it; kept across renders until Reset
+        self._dragged: dict[str, tuple[int, int]] = {}
+        self._positions: dict[str, tuple[int, int]] = {}
+        self._drag_start: tuple | None = None
         self._detail_signature = _UNSET
         self._fields: dict[str, tuple[pn.widgets.TextInput, object]] = {}
         self._links: dict[str, tuple[pn.widgets.Select, str | None]] = {}
@@ -242,12 +261,34 @@ class GraphPane:
     # events from the graph
 
     def on_network_event(self, name: str, params: dict) -> None:
+        if name in ("dragStart", "dragEnd"):
+            self._on_drag(name, params)
+            return
         if name != "click":
             return
         nodes = params.get("nodes") or []
         self._selected = nodes[0] if nodes else None
         if self._state is not None:
             self._render_detail(self._state)
+
+    def _on_drag(self, name: str, params: dict) -> None:
+        """Remember where dragged nodes were dropped: start position plus the pointer movement."""
+        nodes = params.get("nodes") or []
+        pointer = (params.get("pointer") or {}).get("canvas") or {}
+        if not nodes or "x" not in pointer or "y" not in pointer:
+            self._drag_start = None
+            return
+        if name == "dragStart":
+            self._drag_start = (pointer["x"], pointer["y"], tuple(nodes))
+            return
+        if self._drag_start is None or self._drag_start[2] != tuple(nodes):
+            return
+        dx, dy = pointer["x"] - self._drag_start[0], pointer["y"] - self._drag_start[1]
+        for node_id in nodes:
+            if node_id in self._positions:
+                x, y = self._positions[node_id]
+                self._positions[node_id] = self._dragged[node_id] = (round(x + dx), round(y + dy))
+        self._drag_start = None
 
     def on_context_menu(self, element_type: str, element_id: str, action_id: str) -> None:
         if action_id != "delete":
@@ -269,8 +310,9 @@ class GraphPane:
             self.network.height = height
 
     def clear_selection(self) -> None:
-        """Forget the clicked node, so that the next render shows the hint (used by Reset)."""
+        """Forget the clicked node and the dragged positions (used by Reset)."""
         self._selected = None
+        self._dragged = {}
 
     # forms
 
@@ -405,6 +447,8 @@ class GraphPane:
         nodes, edges = graph_model.build(state)
         self._nodes, self._edges = nodes, edges
         positions = layout_positions(nodes)
+        positions.update({i: xy for i, xy in self._dragged.items() if i in positions})
+        self._positions = positions
         vis_nodes = [{**vis_node(n), "x": positions[n["id"]][0], "y": positions[n["id"]][1]} for n in nodes]
         if self.network.nodes != vis_nodes:
             self.network.nodes = vis_nodes

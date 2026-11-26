@@ -325,17 +325,37 @@ def test_graph_has_no_physics_and_a_fixed_layout():
     assert OPTIONS["edges"]["smooth"]["type"] == "curvedCW"
 
 
-def test_each_schema_node_sits_above_its_instances_without_overlap():
-    from oold_playground.ui.graph_pane import NODE_SPACING, layout_positions
+def test_employee_and_example_organisation_rows_above_the_schemas():
+    from oold_playground.ui.graph_pane import ROW_HEIGHT, layout_positions
 
     state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
     nodes = graph_model.build(state)[0]
-    positions = layout_positions(nodes)
-    schemas = sorted(positions[n["id"]][0] for n in nodes if n["kind"] == "schema")
-    assert len(schemas) == 3
-    assert all(b - a >= NODE_SPACING for a, b in zip(schemas, schemas[1:]))
+    pos = layout_positions(nodes)
+    person, employee_schema = pos[data.PERSON_SCHEMA_IRI], pos[data.EMPLOYEE_SCHEMA_IRI]
+    assert employee_schema == (person[0], person[1] - ROW_HEIGHT)
     employee = next(n["id"] for n in nodes if n.get("schema") == data.EMPLOYEE_SCHEMA_IRI)
-    assert positions[data.EMPLOYEE_SCHEMA_IRI][0] == positions[employee][0]
+    assert pos[employee] == (employee_schema[0], employee_schema[1] - ROW_HEIGHT)
+    acme, org_schema = pos[data.ACME_IRI], pos[data.ORGANISATION_SCHEMA_IRI]
+    example = next(n["id"] for n in nodes if n["kind"] == "example" and n["doc_id"].startswith("organisation"))
+    assert acme[0] == org_schema[0] == pos[example][0]
+    assert pos[example][1] - org_schema[1] == org_schema[1] - acme[1] == -ROW_HEIGHT
+    assert len(set(pos.values())) == len(nodes)
+
+
+def test_dropped_node_keeps_its_position_until_reset(pane):
+    state = linked_state()
+    pane.render(state)
+    node_id = data.ACME_IRI
+    x, y = pane._positions[node_id]
+    pane.on_network_event("dragStart", {"nodes": [node_id], "pointer": {"canvas": {"x": 10, "y": 20}}})
+    pane.on_network_event("dragEnd", {"nodes": [node_id], "pointer": {"canvas": {"x": 110, "y": -30}}})
+    pane.render(actions.add_example(state, "person"))
+    moved = next(n for n in pane.network.nodes if n["id"] == node_id)
+    assert (moved["x"], moved["y"]) == (x + 100, y - 50)
+    pane.clear_selection()
+    pane.render(state)
+    reset = next(n for n in pane.network.nodes if n["id"] == node_id)
+    assert (reset["x"], reset["y"]) == (x, y)
 
 
 def test_employee_has_an_employed_at_select(pane):
