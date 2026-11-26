@@ -72,7 +72,7 @@ def test_link_both_merges_and_moves_existing_blocks():
         text, blocks = run(text, sid, blocks)
     parsed = d.parse(text, "yaml")
     assert parsed["@context"]["works_for"] == {"@id": "schema:worksFor", "@type": "@id"}
-    assert parsed["properties"]["works_for"] == {"type": "string"}
+    assert parsed["properties"]["works_for"] == {"type": "string", "x-oold-range": data.ORGANISATION_SCHEMA_IRI}
     assert list(parsed) == ["@context", "title", "type", "required", "properties"]
     # red block covers the whole context including works_for, green block covers required/properties
     colors = [b[2] for b in blocks]

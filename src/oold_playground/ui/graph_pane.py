@@ -298,11 +298,12 @@ class GraphPane:
 
     # rendering
 
-    def _link_specs(self, state: PlaygroundState, doc: dict) -> list[tuple[str, str, str | None]]:
-        """(key, label, current value) for each link property of the schema context of the document.
+    def _link_specs(self, state: PlaygroundState, doc: dict) -> list[tuple[str, str, str | None, frozenset | None]]:
+        """(key, label, current value, allowed schema IRIs or None) for each link property of the schema context of the document.
         A key with a value that is not the id of an entity stays a text field. So does a term whose
         property has a `format` keyword in the schema: it holds a literal IRI (a mailto IRI, for
-        example), not the id of an entity."""
+        example), not the id of an entity. The allowed schema IRIs come from `x-oold-range` of the
+        property (None means no restriction)."""
         context = graph_model.context_of(state, doc)
         schema = graph_model.schema_for(state, doc)
         properties = schema.get("properties") if schema else None
@@ -315,7 +316,8 @@ class GraphPane:
             if isinstance(prop, dict) and "format" in prop:
                 continue
             if graph_model.is_link_term(context, key) and (value is None or value in entities):
-                specs.append((key, property_label(state, doc, key), value))
+                allowed = graph_model.allowed_schema_iris(prop)
+                specs.append((key, property_label(state, doc, key), value, frozenset(allowed) if allowed else None))
         return specs
 
     def _bind_schema_editor(self, state: PlaygroundState, node: dict | None) -> None:
@@ -340,9 +342,19 @@ class GraphPane:
             labels = {c: property_label(state, doc, node["detail_keys"].get(c, c)) for c in node["details"]}
             links = self._link_specs(state, doc)
         others = [n for n in self._nodes if n["kind"] in graph_model.ROOT_NODE_KINDS and n is not node]
-        options = {NONE_OPTION: None, **{label: n["id"] for label, n in _unique_labels(others).items()}}
+        link_options = {}
+        for key, _label, value, allowed in links:
+            candidates = [n for n in others if allowed is None or n.get("schema") in allowed or n["id"] == value]
+            link_options[key] = {NONE_OPTION: None, **{lb: n["id"] for lb, n in _unique_labels(candidates).items()}}
         signature = (
-            (node["id"], node["label"], tuple(node["details"].items()), tuple(labels.items()), tuple(links), tuple(options.items()))
+            (
+                node["id"],
+                node["label"],
+                tuple(node["details"].items()),
+                tuple(labels.items()),
+                tuple(links),
+                tuple((k, tuple(o.items())) for k, o in link_options.items()),
+            )
             if node
             else None
         )
@@ -364,7 +376,8 @@ class GraphPane:
             field = pn.widgets.TextInput(name=labels[compact], value=str(value), sizing_mode="stretch_width")
             self._fields[compact] = (field, value)
             body.append(field)
-        for key, label, value in links:
+        for key, label, value, _allowed in links:
+            options = link_options[key]
             select = pn.widgets.Select(
                 name=label, options=options, value=value if value in options.values() else None, sizing_mode="stretch_width"
             )

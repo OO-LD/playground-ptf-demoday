@@ -334,6 +334,15 @@ history). The detail form and the Schema editor share the width 1:2.
   in the schema has a `format` keyword. The Employee schema gives `email` `format: iri` and the
   Organisation schema gives `url` `format: uri`. Both are text fields when they have a value, and
   have no select when the document lacks them.
+- The select of a link property offers "(none)" and the entity nodes that the `x-oold-range` keyword
+  of the schema property allows. `x-oold-range: <schema IRI>` is a shorthand for
+  `{"allOf": [{"x-oold-ref": "<schema IRI>"}]}`, which is read too, and an `anyOf` list of
+  `x-oold-ref` items allows any of its IRIs. An entity is offered when the `$schema` of its document
+  is one of these IRIs. Other shapes, such as an `allOf` with several refs, give no restriction,
+  because the exact `$schema` cannot show that a document matches all of them. Without the keyword every entity is offered. A
+  current value outside the range stays in the list and stays selected. The `link_schema` snippet
+  and the Employee schema give `works_for` and `employed_at` the range
+  `https://example.org/schema/Organisation`.
 - Node details label each field with the `title` of the property in the schema of the node, or
   with the document key when there is none (no compact IRI in the label).
 - Graph changes to the editor documents do not create color blocks.

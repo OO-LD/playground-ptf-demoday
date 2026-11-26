@@ -354,3 +354,44 @@ def test_organisation_without_url_has_no_url_select(pane):
     node = next(n for n in graph_model.build(state)[0] if n["doc_id"] == "organisation_instance")
     pane.network.handle_network_event("click", {"nodes": [node["id"]]})
     assert "url" not in pane._links
+
+
+def range_state():
+    """Linked state with an example Person and an example Organisation (the example Person is an Employee)."""
+    return actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+
+
+def click_node(pane, doc_id):
+    node = next(n for n in pane._nodes if n["doc_id"] == doc_id)
+    pane.network.handle_network_event("click", {"nodes": [node["id"]]})
+    return node
+
+
+def test_works_for_select_offers_only_organisations(pane):
+    pane.render(range_state())
+    click_node(pane, "person_instance")
+    organisations = [n["label"] for n in pane._nodes if n["doc_id"].startswith("organisation") and n["kind"] != "schema"]
+    options = list(pane._links["works_for"][0].options)
+    assert options == ["(none)", *organisations] and len(options) == 3
+    assert not any(n["label"] in options for n in pane._nodes if n["doc_id"].startswith("person"))
+
+
+def test_employed_at_select_offers_only_organisations(pane):
+    pane.render(range_state())
+    click_node(pane, "person_example_1")
+    options = pane._links["employed_at"][0].options
+    organisation_ids = {n["id"] for n in pane._nodes if n["doc_id"].startswith("organisation") and n["kind"] != "schema"}
+    assert list(options.values())[0] is None and set(list(options.values())[1:]) == organisation_ids
+
+
+def test_value_outside_the_range_stays_selectable_and_selected(pane):
+    state = range_state()
+    example = next(n for n in graph_model.build(state)[0] if n["doc_id"] == "person_example_1")
+    state, error = graph_model.apply_graph_edit(
+        state, {"type": "set_value", "doc_id": "person_instance", "key": "works_for", "value": example["id"]}
+    )
+    assert error is None
+    pane.render(state)
+    click_node(pane, "person_instance")
+    select = pane._links["works_for"][0]
+    assert example["id"] in select.options.values() and select.value == example["id"]

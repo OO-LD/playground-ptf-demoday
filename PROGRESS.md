@@ -51,3 +51,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-26 | Employee schema (FOAF primary mapping, schema.org `x-oold-context` mappings, two edges); "Add link" form replaced by link selects in the node details and a "Schema editor" card; node detail labels are property titles or keys | Author request |
 | 2026-11-26 | Node details and Schema editor share the width 1:2 | Author request |
 | 2026-11-26 | Organisation schema `url` has `format: uri`, so it is never a link select | Author request |
+| 2026-11-26 | Link selects offer only the entities in the `x-oold-range` of the schema property (Organisations for `works_for` and `employed_at`) | Author request |

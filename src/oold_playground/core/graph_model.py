@@ -56,6 +56,40 @@ def schema_for(state: PlaygroundState, doc: dict) -> dict | None:
     return schema_documents(state).get(iri) if isinstance(iri, str) else None
 
 
+def allowed_schema_iris(prop) -> set[str] | None:
+    """The schema IRIs that `x-oold-range` of a schema property allows as targets, or None.
+
+    Three forms are read: a single IRI string, `{"allOf": [{"x-oold-ref": iri}]}` with exactly one
+    item (the same meaning), and `{"anyOf": [{"x-oold-ref": iri}, ...]}` (any of the IRIs). An
+    `allOf` with several refs requires all of them at once; the exact `$schema` of a document cannot
+    show that, so it gives None. Any other shape, or a missing keyword, gives None, which means no
+    restriction. Other constraints inside the subschema are not interpreted.
+    """
+    if not isinstance(prop, dict):
+        return None
+    rng = prop.get("x-oold-range")
+    if isinstance(rng, str):
+        return {rng}
+    if not isinstance(rng, dict):
+        return None
+    def refs(keyword: str) -> list | None:
+        """The x-oold-ref IRIs of the list under the keyword, or None unless every item is one."""
+        items = rng.get(keyword)
+        if not isinstance(items, list) or not items:
+            return None
+        iris = [i.get("x-oold-ref") if isinstance(i, dict) and len(i) == 1 else None for i in items]
+        return iris if all(isinstance(i, str) for i in iris) else None
+
+    if "allOf" in rng and "anyOf" in rng:
+        return None
+    all_of, any_of = refs("allOf"), refs("anyOf")
+    if all_of is not None and len(set(all_of)) == 1:
+        return set(all_of)
+    if any_of is not None:
+        return set(any_of)
+    return None
+
+
 def context_of(state: PlaygroundState, doc: dict) -> dict:
     schema = schema_for(state, doc)
     context = schema.get("@context") if schema else None
@@ -150,6 +184,7 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
             "label": label,
             "color": _color(doc_id),
             "doc_id": doc_id,
+            "schema": doc.get("$schema"),
             "kind": "example" if is_example else "instance",
             "details": details,
             "detail_keys": detail_keys,

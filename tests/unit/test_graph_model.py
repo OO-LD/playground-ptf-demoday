@@ -303,3 +303,25 @@ def test_initial_state_has_employee_schema():
     assert "employee_schema" in s.documents
     assert "employee_schema" not in s.visible_editors
     assert data.DOC_IDS == ("person_instance", "person_schema", "organisation_instance", "organisation_schema")
+
+
+@pytest.mark.parametrize(
+    ("prop", "expected"),
+    [
+        ({"x-oold-range": "https://example.org/schema/Organisation"}, {"https://example.org/schema/Organisation"}),
+        ({"x-oold-range": {"allOf": [{"x-oold-ref": "a"}]}}, {"a"}),
+        # all of two schemas at once: the exact $schema cannot show it, so no restriction
+        ({"x-oold-range": {"allOf": [{"x-oold-ref": "a"}, {"x-oold-ref": "b"}]}}, None),
+        ({"x-oold-range": {"anyOf": [{"x-oold-ref": "a"}, {"x-oold-ref": "b"}]}}, {"a", "b"}),
+        # an item with another constraint is not a plain reference
+        ({"x-oold-range": {"anyOf": [{"x-oold-ref": "a", "type": "object"}]}}, None),
+        ({"x-oold-range": {"allOf": [{"type": "object"}], "anyOf": [{"x-oold-ref": "a"}]}}, None),
+        ({"type": "string"}, None),
+        (None, None),
+        ({"x-oold-range": {"allOf": [{"$ref": "a"}]}}, None),
+        ({"x-oold-range": {"oneOf": [{"x-oold-ref": "a"}]}}, None),
+        ({"x-oold-range": 5}, None),
+    ],
+)
+def test_allowed_schema_iris(prop, expected):
+    assert gm.allowed_schema_iris(prop) == expected

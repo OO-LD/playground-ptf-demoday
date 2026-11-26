@@ -63,6 +63,7 @@
     properties:
       works_for:
         type: string
+        x-oold-range: https://example.org/schema/Organisation
   place: ['$schema', '@context', title, type, required, properties]
 
 - id: link_instance

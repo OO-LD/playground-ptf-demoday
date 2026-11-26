@@ -1,5 +1,7 @@
 """Schema editor card next to the node details, link selects, Employee schema."""
 
+import time
+
 from conftest import BLUE, INSTANCE_NODE_TEXT, PERSON_SCHEMA, SCHEMA_EDITOR, SCHEMA_NODE_TEXT, YELLOW
 from oold_playground import data
 from playwright.sync_api import expect
@@ -95,3 +97,22 @@ def test_link_select_moves_the_edge(pg):
     pg.choose_link("works_for", "(none)")
     pg.apply_details()
     pg.wait_graph_data(lambda g: not [e for e in g["edges"] if e["kind"] == "property"])
+
+
+def test_works_for_select_offers_only_organisations(pg):
+    pg.run_steps(5)
+    pg.click(ORGANISATIONS)
+    pg.click_node(YELLOW)  # only the main Person is yellow here; it stays selected after the next click
+    pg.link_select("works_for").wait_for()
+    pg.click(PERSONS)
+    graph = pg.wait_graph_data(lambda g: len([n for n in g["nodes"] if n["kind"] != "schema"]) == 4)
+    organisations = {n["label"] for n in graph["nodes"] if n["kind"] != "schema" and "/org/" in n["id"]}
+    persons = {n["label"] for n in graph["nodes"] if n["kind"] != "schema" and "/person/" in n["id"]}
+    # The options do not change when the range works, so there is no change to wait for. Read them
+    # repeatedly for 3 seconds: a Person label in any read means the range is not applied.
+    end = time.time() + 3
+    while time.time() < end:
+        options = pg.link_options("works_for")
+        assert not persons & set(options), options
+        time.sleep(0.2)
+    assert options[0] == "(none)" and set(options[1:]) == organisations

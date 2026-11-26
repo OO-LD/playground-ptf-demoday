@@ -37,3 +37,4 @@ properties:
     format: iri
   employed_at:
     type: string
+    x-oold-range: https://example.org/schema/Organisation
