@@ -344,3 +344,13 @@ def test_employee_without_email_has_no_email_select(pane):
     pane.network.handle_network_event("click", {"nodes": [node["id"]]})
     assert "email" not in pane._links
     assert "employed_at" in pane._links
+
+
+def test_organisation_without_url_has_no_url_select(pane):
+    # ACME has no url; the url term is '@type': '@id' but its property has format: uri
+    state = linked_state()
+    assert "url" not in documents.parse(state.text("organisation_instance"), state.fmt("organisation_instance"))
+    pane.render(state)
+    node = next(n for n in graph_model.build(state)[0] if n["doc_id"] == "organisation_instance")
+    pane.network.handle_network_event("click", {"nodes": [node["id"]]})
+    assert "url" not in pane._links

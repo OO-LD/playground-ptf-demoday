@@ -331,8 +331,9 @@ history). The detail form and the Schema editor share the width 1:2.
   "Instance nodes can only be edited through the form editor to the left." in the card, with no
   editor. With no node selected the card shows "Select a node in the graph.".
 - A term with `@type: @id` is a link property (a select in the node details) unless its property
-  in the schema has a `format` keyword. The Employee schema gives `email` `format: iri`, so the
-  mailto IRI stays a text field, also when the Employee has no email.
+  in the schema has a `format` keyword. The Employee schema gives `email` `format: iri` and the
+  Organisation schema gives `url` `format: uri`. Both are text fields when they have a value, and
+  have no select when the document lacks them.
 - Node details label each field with the `title` of the property in the schema of the node, or
   with the document key when there is none (no compact IRI in the label).
 - Graph changes to the editor documents do not create color blocks.
