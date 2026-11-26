@@ -350,3 +350,12 @@ def test_initial_state_has_employee_schema():
 )
 def test_allowed_schema_iris(prop, expected):
     assert gm.allowed_schema_iris(prop) == expected
+
+
+def test_detail_shows_the_document_value_not_the_resolved_iri():
+    from oold_playground.core import actions as a
+
+    s = a.add_second_node(a.insert_schema_reference(initial_state()))
+    s = a.edit_text(s, "organisation_instance", s.text("organisation_instance") + "url: acme.disney.org\n", ())
+    node = next(n for n in gm.build(s)[0] if n["doc_id"] == "organisation_instance")
+    assert node["details"]["schema:url"] == "acme.disney.org"

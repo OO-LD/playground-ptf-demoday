@@ -175,6 +175,10 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
             if reverse:
                 continue
             literal = value["@id"] if set(value) == {"@id"} else value.get("@value")
+            # The field shows the value as written in the document. The expanded value can differ:
+            # a relative IRI such as "acme.disney.org" is resolved against the base IRI of pyld.
+            if isinstance(doc[key], (str, int, float, bool)):
+                literal = doc[key]
             if isinstance(literal, (str, int, float, bool)):
                 compact = compact_iri(context, predicate)
                 details[compact] = literal
