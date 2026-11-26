@@ -51,7 +51,8 @@ document key when the schema has no title. Click a schema node to edit that sche
 "Schema editor" next to the node details. The Schema editor shows no color blocks, and the
 boxes on the left keep theirs. Persons that "Add more Persons" creates after an example
 Organisation use the Employee schema (FOAF `foaf:member` as primary mapping, `schema:worksFor`
-and `schema:name` as `x-oold-context` mappings). The graph shows both edges.
+as closeMatch and `schema:name` as exactMatch `x-oold-context` mappings). The graph shows both
+edges and draws the closeMatch edge `schema:worksFor` dashed.
 
 ## Project structure
 

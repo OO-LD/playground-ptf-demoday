@@ -87,7 +87,7 @@ Common elements:
 | Element | State |
 |---|---|
 | Person instance editor | Visible, expanded, contains the first instance document (section 8.1) |
-| Person schema editor | Visible, collapsed, contains a schema with `title` and `type: object` only |
+| Person schema editor | Visible, collapsed, contains a schema with `$id`, `title` and `type: object` only |
 | Snippets (steps 2 and 3) | Visible, collapsed, each with its step number |
 | Organisation editors | Hidden |
 | Graph | Shows one node: the Person instance |
@@ -295,11 +295,17 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 - One edge for each property that the context maps to an IRI and whose value is the IRI of
   another entity in the graph. Edge label: the compact IRI, for example `schema:worksFor`.
 - The Employee schema maps `employed_at` to `foaf:member` with `@reverse` (primary mapping) and
-  lists `schema:worksFor` as `exactMatch` synonym in `x-oold-context`. An Employee that works for
-  an Organisation gives two edges: `foaf:member` from the Organisation to the Employee and
-  `schema:worksFor` from the Employee to the Organisation. Both belong to the property
-  `employed_at`. Further `x-oold-context` mappings (`full_name` as `schema:name`, `email` as
-  `schema:email`) are used for the expansion, so that `schema:name` gives the node label.
+  lists `schema:worksFor` as synonym in `x-oold-context`. Its `x-oold-sssom` block gives
+  `predicate_id: skos:closeMatch`, because `foaf:member` and `schema:worksFor` point in opposite
+  directions. An Employee that works for an Organisation gives two edges: `foaf:member` from the
+  Organisation to the Employee and `schema:worksFor` from the Employee to the Organisation. Both
+  belong to the property `employed_at`.
+- The JSON-LD expansion adds only exactMatch synonyms (OO-LD default). The graph also requests
+  closeMatch synonyms: it draws their edges dashed, marks them with `"match": "closeMatch"`, and
+  takes the target from the value of the term. broadMatch, narrowMatch and relatedMatch synonyms
+  give no edges. Further `x-oold-context` mappings: `full_name` as `schema:name` (exactMatch) is used for
+  the expansion, so that `schema:name` gives the node label. `email` as `schema:email` is a
+  closeMatch synonym of a literal and gives no edge.
 - Properties with literal values (for example `schema:name`) are not edges. The node details show
   them.
 - Properties that the context does not map do not appear in the graph.
