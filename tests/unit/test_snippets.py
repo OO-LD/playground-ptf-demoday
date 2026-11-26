@@ -24,9 +24,9 @@ def test_schema_reference_goes_first_and_is_blue():
 
 def test_context_goes_before_title():
     text, blocks = run(data.document_text("person_schema"), "context")
-    assert text.splitlines()[0] == "'@context':"
+    assert text.splitlines()[:2] == ["$id: https://example.org/schema/Person", "'@context':"]
     assert text.splitlines()[-2:] == ["title: Person", "type: object"]
-    assert blocks == [(1, 5, RED)]
+    assert blocks == [(2, 6, RED)]
     assert line_text(text, blocks[0])[-1] == "  email: schema:email"
 
 
@@ -34,8 +34,8 @@ def test_json_schema_goes_after_type_and_is_multiline_green():
     text, blocks = run(data.document_text("person_schema"), "context")
     text, blocks = run(text, "json_schema", blocks)
     keys = list(d.parse(text, "yaml"))
-    assert keys == ["@context", "title", "type", "required", "properties"]
-    assert blocks[0] == (1, 5, RED)
+    assert keys == ["$id", "@context", "title", "type", "required", "properties"]
+    assert blocks[0] == (2, 6, RED)
     start, end, color = blocks[1]
     assert color == GREEN and lines_start(text, start) == "required:"
     assert end == len(text.splitlines())
@@ -73,7 +73,7 @@ def test_link_both_merges_and_moves_existing_blocks():
     parsed = d.parse(text, "yaml")
     assert parsed["@context"]["works_for"] == {"@id": "schema:worksFor", "@type": "@id"}
     assert parsed["properties"]["works_for"] == {"type": "string", "x-oold-range": data.ORGANISATION_SCHEMA_IRI}
-    assert list(parsed) == ["@context", "title", "type", "required", "properties"]
+    assert list(parsed) == ["$id", "@context", "title", "type", "required", "properties"]
     # red block covers the whole context including works_for, green block covers required/properties
     colors = [b[2] for b in blocks]
     assert colors == [RED, GREEN]

@@ -1,3 +1,4 @@
+$id: https://example.org/schema/Employee
 '@context':
   foaf: http://xmlns.com/foaf/0.1/
   schema: https://schema.org/
@@ -14,13 +15,13 @@ x-oold-context:
     schema:name: {}
   email:
     schema:email:
-      x-sssom:
+      x-oold-sssom:
         predicate_id: skos:closeMatch
   employed_at:
     schema:worksFor:
       '@type': '@id'
-      x-sssom:
-        predicate_id: skos:exactMatch
+      x-oold-sssom:
+        predicate_id: skos:closeMatch
 title: Employee
 description: Employee schema of Globex Corp.
 type: object

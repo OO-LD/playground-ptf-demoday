@@ -89,4 +89,32 @@ def test_employee_synonyms():
     assert "https://schema.org/email" not in node
     assert node[FOAF + "mbox"] == [{"@id": "mailto:bob@example.org"}]
     assert node["@reverse"][FOAF + "member"] == [{"@id": ORG}]
-    assert node["https://schema.org/worksFor"] == [{"@id": ORG}]
+    # closeMatch synonyms are not co-emitted into the expansion (OOLD-EXT-7256)
+    assert "https://schema.org/worksFor" not in node
+
+
+def test_synonyms_read_x_oold_sssom_with_match_kind():
+    schema = employee_schemas()[EMPLOYEE_IRI]
+    assert ld.synonyms(schema, "employed_at") == [("https://schema.org/worksFor", "closeMatch")]
+    assert ld.synonyms(schema, "email") == [("https://schema.org/email", "closeMatch")]
+    assert ld.synonyms(schema, "full_name") == [("https://schema.org/name", "exactMatch")]
+    assert ld.synonym_iris(schema, "employed_at") == []
+    assert ld.synonym_iris(schema, "full_name") == ["https://schema.org/name"]
+
+
+def test_synonyms_ignore_x_sssom_and_other_predicates():
+    schema = {
+        "@context": {"schema": "https://schema.org/", "a": "schema:a"},
+        "x-oold-context": {"a": {
+            "schema:old": {"x-sssom": {"predicate_id": "skos:broadMatch"}},
+            "schema:broad": {"x-oold-sssom": {"predicate_id": "skos:broadMatch"}},
+            "schema:narrow": {"x-oold-sssom": {"predicate_id": "skos:narrowMatch"}},
+            "schema:related": {"x-oold-sssom": {"predicate_id": "skos:relatedMatch"}},
+            "schema:close": {"x-oold-sssom": {"predicate_id": "http://www.w3.org/2004/02/skos/core#closeMatch"}},
+        }},
+    }
+    # `x-sssom` is not interpreted, so its entry counts as an alias with exactMatch
+    assert ld.synonyms(schema, "a") == [
+        ("https://schema.org/old", "exactMatch"),
+        ("https://schema.org/close", "closeMatch"),
+    ]

@@ -11,7 +11,7 @@ def test_initial_state_matches_spec_section_5():
     assert s.expanded_editors == ("person_instance",)
     assert "organisation_instance" not in s.visible_editors
     assert s.text("person_instance") == data.document_text("person_instance")
-    assert s.text("person_schema") == "title: Person\ntype: object\n"
+    assert s.text("person_schema") == "$id: https://example.org/schema/Person\ntitle: Person\ntype: object\n"
     assert all(s.fmt(d) == "yaml" for d in data.DOC_IDS)
     assert all(s.blocks(d) == () for d in data.DOC_IDS)
     assert s.completed_steps == frozenset() and s.added_examples == () and s.graph_message is None

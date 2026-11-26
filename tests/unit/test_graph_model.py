@@ -279,6 +279,31 @@ def test_employee_nodes_and_edges():
     assert [(e["from"], e["to"], e["property"]) for e in works] == [(bob["id"], org, "employed_at")]
 
 
+def test_employee_close_match_edge_is_marked():
+    s = employee_state()
+    _, edges = gm.build(s)
+    org = "https://example.org/org/globex"
+    bob = "https://example.org/person/bob"
+    works = [e for e in edges if e["label"] == "schema:worksFor"]
+    assert len(works) == 1
+    assert works[0]["match"] == "closeMatch" and works[0]["dashes"] is True
+    assert (works[0]["from"], works[0]["to"], works[0]["kind"]) == (bob, org, "property")
+    assert works[0]["callback_name_dict"] == {"delete": "Delete link"}
+    member = [e for e in edges if e["label"] == "foaf:member"]
+    assert member == [{
+        "id": "property:person_example_1:employed_at",
+        "from": org,
+        "to": bob,
+        "label": "foaf:member",
+        "arrows": "to",
+        "kind": "property",
+        "property": "employed_at",
+        "callback_name_dict": {"delete": "Delete link"},
+    }]
+    # email (closeMatch schema:email) is a literal, so it gives no edge
+    assert not any(e.get("property") == "email" for e in edges)
+
+
 def test_employee_delete_link_and_rename():
     s = employee_state()
     s = s.with_document("organisation_instance", "$schema: https://example.org/schema/Organisation\n"

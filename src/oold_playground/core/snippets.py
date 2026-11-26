@@ -4,7 +4,7 @@ Insertion works on the parsed document, never on the text at a cursor.
 
 Key order. A snippet carries a `place` list that gives the order of the top level keys:
   instances: `$schema`, `id`, then all other keys
-  schemas:   `$schema`, `@context`, `title`, `type`, `required`, `properties`, then all other keys
+  schemas:   `$schema`, `$id`, `@context`, `title`, `type`, `required`, `properties`, then all other keys
 A new top level key goes before the first existing key that comes later in `place`. Keys that are
 not listed count as later than all listed keys, so a new unlisted key is appended at the end and
 a new listed key goes before them. Existing keys keep their order. Keys inside dictionaries are
