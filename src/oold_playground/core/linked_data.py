@@ -56,6 +56,7 @@ def expand(instance: dict, schemas: Mapping[str, dict]) -> list:
 
 
 EXACT_MATCH = ("skos:exactMatch", "http://www.w3.org/2004/02/skos/core#exactMatch")
+CLOSE_MATCH = ("skos:closeMatch", "http://www.w3.org/2004/02/skos/core#closeMatch")
 
 
 def _expand_curie(context: Mapping, iri: str) -> str:
@@ -69,11 +70,12 @@ def _expand_curie(context: Mapping, iri: str) -> str:
     return iri
 
 
-def synonym_iris(schema: Mapping, term: str) -> list[str]:
-    """Expanded IRIs of the exactMatch synonyms of a term in `x-oold-context` of the schema.
+def synonyms(schema: Mapping, term: str) -> list[tuple[str, str]]:
+    """(expanded IRI, match kind) of the exactMatch and closeMatch synonyms of a term in
+    `x-oold-context` of the schema. The match kind is "exactMatch" or "closeMatch".
 
     An entry is a dict (`{}` is an alias with exactMatch). Entries with another `predicate_id`
-    in `x-sssom` and null entries are skipped. The other keys of the entry (`@container` and
+    in `x-oold-sssom` and null entries are skipped. The other keys of the entry (`@container` and
     similar fragments of a term definition) are not interpreted."""
     context = schema.get("@context")
     oold = schema.get("x-oold-context")
@@ -84,12 +86,21 @@ def synonym_iris(schema: Mapping, term: str) -> list[str]:
     for synonym, entry in entries.items():
         if not isinstance(entry, dict):
             continue
-        sssom = entry.get("x-sssom")
+        sssom = entry.get("x-oold-sssom")
         predicate = sssom.get("predicate_id") if isinstance(sssom, dict) else None
-        if predicate is not None and predicate not in EXACT_MATCH:
+        if predicate is None or predicate in EXACT_MATCH:
+            kind = "exactMatch"
+        elif predicate in CLOSE_MATCH:
+            kind = "closeMatch"
+        else:
             continue
-        result.append(_expand_curie(context, synonym))
+        result.append((_expand_curie(context, synonym), kind))
     return result
+
+
+def synonym_iris(schema: Mapping, term: str) -> list[str]:
+    """Expanded IRIs of the exactMatch synonyms of a term (see `synonyms`)."""
+    return [iri for iri, kind in synonyms(schema, term) if kind == "exactMatch"]
 
 
 def _add_synonyms(node: dict, schema: Mapping) -> None:

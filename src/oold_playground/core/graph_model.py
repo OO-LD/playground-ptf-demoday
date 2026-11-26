@@ -216,19 +216,26 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
                 "property": key,
                 "callback_name_dict": {"delete": "Delete link"},
             })
-            # Forward edges of the exactMatch synonyms of the term (x-oold-context)
-            for synonym in linked_data.synonym_iris(schema, key) if schema else []:
-                if {"@id": target} in expanded.get(synonym, []):
-                    edges.append({
-                        "id": f"property:{doc_id}:{key}:{synonym}",
-                        "from": iri,
-                        "to": target,
-                        "label": compact_iri(context, synonym),
-                        "arrows": "to",
-                        "kind": "property",
-                        "property": key,
-                        "callback_name_dict": {"delete": "Delete link"},
-                    })
+            # Forward edges of the exactMatch and closeMatch synonyms of the term (x-oold-context).
+            # The expansion co-emits only exactMatch synonyms. The playground requests closeMatch
+            # synonyms for edges and takes their target from the term's own value.
+            for synonym, match in linked_data.synonyms(schema, key) if schema else []:
+                if match == "exactMatch" and {"@id": target} not in expanded.get(synonym, []):
+                    continue
+                edge = {
+                    "id": f"property:{doc_id}:{key}:{synonym}",
+                    "from": iri,
+                    "to": target,
+                    "label": compact_iri(context, synonym),
+                    "arrows": "to",
+                    "kind": "property",
+                    "property": key,
+                    "callback_name_dict": {"delete": "Delete link"},
+                }
+                if match == "closeMatch":
+                    edge["match"] = "closeMatch"
+                    edge["dashes"] = True
+                edges.append(edge)
     for schema_iri, schema_doc_id in schema_nodes.items():
         title = schemas[schema_iri].get("title")
         nodes.append({
