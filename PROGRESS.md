@@ -52,3 +52,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-26 | Node details and Schema editor share the width 1:2 | Author request |
 | 2026-11-26 | Organisation schema `url` has `format: uri`, so it is never a link select | Author request |
 | 2026-11-26 | Link selects offer only the entities in the `x-oold-range` of the schema property (Organisations for `works_for` and `employed_at`) | Author request |
+| 2026-11-26 | Schema nodes sit above their own instances without overlap; edges use curvedCW so labels stay on edges without physics | Author request |

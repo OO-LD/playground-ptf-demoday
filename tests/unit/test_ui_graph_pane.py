@@ -322,6 +322,20 @@ def test_graph_has_no_physics_and_a_fixed_layout():
     assert len(set(positions.values())) == len(nodes)
     assert positions["ps"][1] == positions["os"][1] < positions["p"][1]
     assert positions["e1"][0] < positions["p"][0] < positions["o"][0]
+    assert OPTIONS["edges"]["smooth"]["type"] == "curvedCW"
+
+
+def test_each_schema_node_sits_above_its_instances_without_overlap():
+    from oold_playground.ui.graph_pane import NODE_SPACING, layout_positions
+
+    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    nodes = graph_model.build(state)[0]
+    positions = layout_positions(nodes)
+    schemas = sorted(positions[n["id"]][0] for n in nodes if n["kind"] == "schema")
+    assert len(schemas) == 3
+    assert all(b - a >= NODE_SPACING for a, b in zip(schemas, schemas[1:]))
+    employee = next(n["id"] for n in nodes if n.get("schema") == data.EMPLOYEE_SCHEMA_IRI)
+    assert positions[data.EMPLOYEE_SCHEMA_IRI][0] == positions[employee][0]
 
 
 def test_employee_has_an_employed_at_select(pane):

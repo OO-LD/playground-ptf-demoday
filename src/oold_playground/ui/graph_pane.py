@@ -25,7 +25,10 @@ OPTIONS = {
     "nodes": {"shape": "box", "margin": 14, "font": {"size": 22}, "borderWidth": 2},
     "edges": {
         "font": {"size": 18, "align": "top", "strokeWidth": 4, "strokeColor": "#ffffff"},
-        "smooth": True,
+        # "curvedCW" needs no physics. The default type "dynamic" places an invisible support point
+        # with physics, so without physics its curve and label sit in a wrong place. Two edges in
+        # opposite directions between the same nodes curve to different sides.
+        "smooth": {"type": "curvedCW", "roundness": 0.2},
         "width": 2,
         "arrows": {"to": {"scaleFactor": 1.2}},
     },
@@ -61,9 +64,18 @@ def layout_positions(nodes: list[dict]) -> dict[str, tuple[int, int]]:
         positions[node["id"]] = (GROUP_GAP + i * NODE_SPACING + NODE_SPACING // 2, ROW_HEIGHT)
     org_width = max(len(organisations), 1) * NODE_SPACING
     centers = {"person": -person_width // 2, "organisation": GROUP_GAP + org_width // 2}
+    # A schema node sits above the middle of its instances (group center when it has none). Schema
+    # nodes closer than NODE_SPACING are pushed to the right, in the order of their x.
+    schema_x = {}
     for node in nodes:
         if node["kind"] == "schema":
-            positions[node["id"]] = (centers[_group(node)], 0)
+            xs = [positions[n["id"]][0] for n in nodes if n.get("schema") == node["id"] and n["id"] in positions]
+            schema_x[node["id"]] = sum(xs) // len(xs) if xs else centers[_group(node)]
+    previous = None
+    for node_id in sorted(schema_x, key=lambda i: (schema_x[i], i)):
+        x = schema_x[node_id] if previous is None else max(schema_x[node_id], previous + NODE_SPACING)
+        positions[node_id] = (x, 0)
+        previous = x
     return positions
 
 
