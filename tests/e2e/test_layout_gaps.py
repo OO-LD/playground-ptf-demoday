@@ -1,6 +1,6 @@
 """Layout gaps of the left column, measured with bounding boxes (SPEC 4)."""
 
-from conftest import CONTEXT_SNIPPET, ORG_INSTANCE, ORG_SCHEMA, PERSON_INSTANCE, PERSON_SCHEMA, SCHEMA_SNIPPET
+from conftest import CONTEXT_SNIPPET, ORG_INSTANCE, ORG_SCHEMA, PERSON_INSTANCE, PERSON_SCHEMA, SCHEMA_EDITOR, SCHEMA_SNIPPET
 
 TOLERANCE = 4
 
@@ -28,3 +28,8 @@ def test_gaps_follow_the_height_of_the_insert_schema_reference_button(pg):
     person_gap = gap_below(box(pg.card(PERSON_INSTANCE)), box(pg.card(PERSON_SCHEMA)))
     organisation_gap = gap_below(box(pg.card(ORG_INSTANCE)), box(pg.card(ORG_SCHEMA)))
     assert abs(organisation_gap - person_gap) <= TOLERANCE
+
+
+def test_node_details_and_schema_editor_share_the_width_one_to_two(pg):
+    details, editor = box(pg.card("Node details")), box(pg.card(SCHEMA_EDITOR))
+    assert abs(editor["width"] / details["width"] - 2) <= 0.1, (details["width"], editor["width"])

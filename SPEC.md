@@ -311,7 +311,7 @@ The graph and the documents update each other in both directions.
 The graph has no drawing mode. Graph edits use a detail form with a select for each link
 property and a right-click menu. A "Schema editor" card next to the detail form edits the schema
 documents (it replaces the earlier "Add link" form, see feasibility/RESULTS.md Test 4 for the
-history).
+history). The detail form and the Schema editor share the width 1:2.
 
 | Action in the graph | Control | Effect on the document |
 |---|---|---|

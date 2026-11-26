@@ -215,8 +215,10 @@ class GraphPane:
         self.legend = pn.pane.HTML(legend_html(), margin=(0, 10, 5, 10), sizing_mode="stretch_width")
         self.graph_data = pn.pane.HTML(graph_data_html([], []), height=0, margin=0)
         self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
+        # Node details and Schema editor share the width 1:2 (flex factors of the two cards).
+        self.schema_editor.view.styles = {**self.schema_editor.view.styles, "flex": "2 1 0"}
         self.forms = pn.Row(
-            pn.Card(self.detail, title="Node details", sizing_mode="stretch_width", margin=(5, 5)),
+            pn.Card(self.detail, title="Node details", sizing_mode="stretch_width", margin=(5, 5), styles={"flex": "1 1 0"}),
             self.schema_editor.view,
             sizing_mode="stretch_width",
             margin=0,

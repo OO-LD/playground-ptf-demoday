@@ -49,3 +49,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-24 | Gap between the Organisation editors equals the gap between the Person editors (51 px) | Author request |
 | 2026-11-24 | Organisation schema: `title` and `type` have no color block, as in the Person schema; green covers `required` and `properties` | Author request |
 | 2026-11-26 | Employee schema (FOAF primary mapping, schema.org `x-oold-context` mappings, two edges); "Add link" form replaced by link selects in the node details and a "Schema editor" card; node detail labels are property titles or keys | Author request |
+| 2026-11-26 | Node details and Schema editor share the width 1:2 | Author request |
