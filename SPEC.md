@@ -47,7 +47,8 @@ be simple and the order of steps must be visible.
 
 ## 4. Layout
 
-The page has two main sections, as in [Idea.png](Idea.png).
+The page has two main sections, as in [Idea.png](Idea.png). Each section has 50 % of the
+width.
 
 **Left section: documents and building blocks**
 

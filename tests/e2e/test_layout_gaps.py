@@ -33,3 +33,11 @@ def test_gaps_follow_the_height_of_the_insert_schema_reference_button(pg):
 def test_node_details_and_schema_editor_share_the_width_one_to_two(pg):
     details, editor = box(pg.card("Node details")), box(pg.card(SCHEMA_EDITOR))
     assert abs(editor["width"] / details["width"] - 2) <= 0.1, (details["width"], editor["width"])
+
+
+def test_left_and_right_sections_share_the_width_equally(pg):
+    # Only the Person column is shown at the start, so the Person instance card spans the left
+    # section. The Node details and Schema editor cards together span the right section.
+    left = box(pg.card(PERSON_INSTANCE))["width"]
+    right = box(pg.card("Node details"))["width"] + box(pg.card(SCHEMA_EDITOR))["width"]
+    assert abs(left / right - 1) <= 0.05, (left, right)

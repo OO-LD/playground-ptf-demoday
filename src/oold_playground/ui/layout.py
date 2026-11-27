@@ -19,8 +19,8 @@ from .guide_panel import GuidePanel
 from .snippet_card import SnippetCard
 from .style import HIGHLIGHT_CSS, NEXT_CLASS, badge_html
 
-LEFT_CSS = ":host { flex: 3 1 0; min-width: 480px; }"
-RIGHT_CSS = ":host { flex: 2 1 0; min-width: 480px; }"
+LEFT_CSS = ":host { flex: 1 1 0; min-width: 480px; }"
+RIGHT_CSS = ":host { flex: 1 1 0; min-width: 480px; }"
 
 
 # Height of a Panel button (SPEC 4). The gaps in the left column are multiples of it.

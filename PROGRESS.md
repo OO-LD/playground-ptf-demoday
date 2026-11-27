@@ -55,3 +55,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-26 | Schema nodes sit above their own instances without overlap; edges use curvedCW so labels stay on edges without physics | Author request |
 | 2026-11-26 | Layout rows: Employees above the Employee schema above the Person schema; example Organisations above the Organisation schema; dropped nodes keep their position until Reset | Author request |
 | 2026-11-26 | Node details show the document value, not the IRI that JSON-LD resolves against the pyld base | Author request |
+| 2026-11-27 | Left section (editors) and right section (graph) have 50 % width each | Author request |
