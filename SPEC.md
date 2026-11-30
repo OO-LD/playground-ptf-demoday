@@ -47,8 +47,9 @@ be simple and the order of steps must be visible.
 
 ## 4. Layout
 
-The page has two main sections, as in [Idea.png](Idea.png). Each section has 50 % of the
-width.
+The page has two main sections, as in [Idea.png](Idea.png). By default each section has 50 % of the
+width. A vertical handle between the sections can be dragged to change the split (each section
+keeps at least 480 px if the window allows) and a double click on it resets the split to 50/50.
 
 **Left section: documents and building blocks**
 

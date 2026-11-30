@@ -248,3 +248,11 @@ def test_schema_editor_ignores_visible_and_expanded_editors():
     card.bind("organisation_schema")
     card.render(initial_state())  # organisation_schema is not in visible_editors or expanded_editors
     assert card.card.visible is True and card.card.collapsed is False
+
+
+def test_splitter_ratio_sets_the_flex_of_the_two_sections():
+    from oold_playground.ui.layout import DEFAULT_RATIO, Splitter, section_css
+
+    assert Splitter().ratio == DEFAULT_RATIO == 0.5
+    assert section_css(0.5) == ":host { flex: 0.5 1 0; min-width: 480px; }"
+    assert section_css(1 - 0.7) == ":host { flex: 0.3 1 0; min-width: 480px; }"

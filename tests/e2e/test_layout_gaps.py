@@ -41,3 +41,23 @@ def test_left_and_right_sections_share_the_width_equally(pg):
     left = box(pg.card(PERSON_INSTANCE))["width"]
     right = box(pg.card("Node details"))["width"] + box(pg.card(SCHEMA_EDITOR))["width"]
     assert abs(left / right - 1) <= 0.05, (left, right)
+
+
+def test_splitter_drag_changes_the_split_and_double_click_resets(pg):
+    page = pg.page
+    handle = page.locator("div[style*='col-resize']").first
+    handle.wait_for(state="visible")
+    spot = handle.bounding_box()
+    x, y = spot["x"] + spot["width"] / 2, spot["y"] + 20
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 100, y, steps=5)
+    page.mouse.move(x + 200, y, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    left, right = box(pg.card(PERSON_INSTANCE))["width"], box(pg.card("Node details"))["width"] + box(pg.card(SCHEMA_EDITOR))["width"]
+    assert left > right, (left, right)
+    handle.dblclick()
+    page.wait_for_timeout(500)
+    left, right = box(pg.card(PERSON_INSTANCE))["width"], box(pg.card("Node details"))["width"] + box(pg.card(SCHEMA_EDITOR))["width"]
+    assert abs(left / right - 1) <= 0.05, (left, right)

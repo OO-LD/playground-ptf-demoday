@@ -1,6 +1,7 @@
 """Page layout of SPEC section 4 and the buttons that depend on the state."""
 
 import panel as pn
+import param
 
 from .. import data
 from ..core import actions, guide, validation
@@ -21,6 +22,57 @@ from .style import HIGHLIGHT_CSS, NEXT_CLASS, badge_html
 
 LEFT_CSS = ":host { flex: 1 1 0; min-width: 480px; }"
 RIGHT_CSS = ":host { flex: 1 1 0; min-width: 480px; }"
+SECTION_CSS = ":host {{ flex: {share} 1 0; min-width: 480px; }}"
+DEFAULT_RATIO = 0.5
+
+
+def section_css(share: float) -> str:
+    return SECTION_CSS.format(share=round(share, 4))
+
+
+class Splitter(pn.custom.JSComponent):
+    """Vertical handle between the two sections. A drag only moves a guide line in the browser;
+    `ratio` (share of the left section) is set once, when the mouse button is released."""
+
+    ratio = param.Number(default=DEFAULT_RATIO, bounds=(0.05, 0.95))
+
+    _esm = """
+export function render({model, el}) {
+  const host = el.getRootNode().host || el
+  const handle = document.createElement("div")
+  handle.style.cssText = "width:8px;height:100%;min-height:100px;background:#ddd;cursor:col-resize;"
+  handle.onmouseenter = () => { handle.style.background = "#aaa" }
+  handle.onmouseleave = () => { handle.style.background = "#ddd" }
+  handle.ondblclick = () => { model.ratio = 0.5 }
+  handle.onmousedown = (down) => {
+    down.preventDefault()
+    const left = host.previousElementSibling.getBoundingClientRect()
+    const right = host.nextElementSibling.getBoundingClientRect()
+    const span = right.right - left.left
+    const lo = span >= 960 ? 480 / span : 0.2
+    const share = (x) => Math.min(1 - lo, Math.max(lo, (x - left.left) / span))
+    const guide = document.createElement("div")
+    const rect = host.getBoundingClientRect()
+    guide.style.cssText = "position:fixed;width:2px;background:#555;z-index:10000;pointer-events:none;" +
+      "top:" + rect.top + "px;height:" + rect.height + "px;"
+    const place = (x) => { guide.style.left = (left.left + share(x) * span - 1) + "px" }
+    place(down.clientX)
+    document.body.appendChild(guide)
+    let last = down.clientX
+    const move = (e) => { last = e.clientX; place(last) }
+    const up = () => {
+      document.removeEventListener("mousemove", move)
+      document.removeEventListener("mouseup", up)
+      guide.remove()
+      model.ratio = share(last)
+    }
+    document.addEventListener("mousemove", move)
+    document.addEventListener("mouseup", up)
+  }
+  el.appendChild(handle)
+}
+"""
+    _stylesheets = [":host { align-self: stretch; flex: 0 0 8px; }"]
 
 
 # Height of a Panel button (SPEC 4). The gaps in the left column are multiples of it.
@@ -160,10 +212,17 @@ class Page:
             stylesheets=[RIGHT_CSS],
             margin=(0, 10),
         )
+        self.splitter = Splitter(margin=0, width=8)
+
+        def on_ratio(event) -> None:
+            left.stylesheets = [section_css(event.new)]
+            right.stylesheets = [section_css(1 - event.new)]
+
+        self.splitter.param.watch(on_ratio, "ratio")
         self.view = pn.Column(
             pn.pane.Markdown("## OO-LD playground", margin=(5, 15, 0, 15)),
             self.guide.view,
-            pn.Row(left, right, sizing_mode="stretch_width", margin=0),
+            pn.Row(left, self.splitter, right, sizing_mode="stretch_width", margin=0),
             sizing_mode="stretch_width",
         )
 
