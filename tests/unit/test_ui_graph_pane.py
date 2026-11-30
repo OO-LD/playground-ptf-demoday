@@ -287,13 +287,38 @@ def test_summary_text_singular_and_plural():
     assert summary_text(4, 3) == "Graph: 4 nodes, 3 edges"
 
 
-def test_legend_lists_documents_and_edge_types(pane):
+def test_legend_lists_only_kinds_in_the_graph(pane):
+    pane.render(initial_state())
+    html = pane.legend.object
+    assert "Person instance" in html
+    for text in ("Person schema", "Organisation", "Employee schema", "HasSchema", "Property link"):
+        assert text not in html
+    state = initial_state()
+    for step in (
+        actions.insert_schema_reference,
+        actions.insert_context,
+        actions.insert_json_schema,
+    ):
+        state = step(state)
+    pane.render(state)
+    html = pane.legend.object
+    assert "Person schema" in html and "HasSchema" in html
+    assert "Organisation" not in html and "Property link" not in html
+    pane.render(linked_state())
     html = pane.legend.object
     for text in ("Person instance", "Person schema", "Organisation instance", "Organisation schema",
                  "HasSchema", "Property link"):
         assert text in html
-    for color in data.DOC_COLORS.values():
-        assert color in html
+    assert "Employee schema" not in html
+    assert data.DOC_COLORS["organisation_schema"] in html
+
+
+def test_legend_shows_employee_schema_only_with_an_employee(pane):
+    from oold_playground.ui.graph_pane import legend_html
+
+    nodes = [{"id": "e", "doc_id": "employee_schema", "kind": "schema"}]
+    assert "Employee schema" in legend_html(nodes, [])
+    assert "Employee schema" not in legend_html([], [])
 
 
 def test_network_javascript_fits_the_view_after_changes():

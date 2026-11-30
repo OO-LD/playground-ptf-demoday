@@ -133,25 +133,44 @@ LEGEND_DOCUMENTS = (
 )
 
 
-def legend_html() -> str:
-    """Small legend: the document colors and the two edge types."""
+def _legend_doc_ids(nodes: list[dict]) -> set[str]:
+    """Legend document ids of the kinds of nodes in the graph."""
+    present = set()
+    for node in nodes:
+        if node["kind"] == "schema":
+            present.add(node["doc_id"])
+        else:
+            present.add(f"{_group(node)}_instance")
+    return present
+
+
+def legend_html(nodes: list[dict], edges: list[dict]) -> str:
+    """Small legend: the document colors and edge types that occur in the graph."""
+    present = _legend_doc_ids(nodes)
     swatches = "".join(
         f'<span style="margin-right:14px;white-space:nowrap"><span style="display:inline-block;width:12px;'
         f"height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px;background:{data.DOC_COLORS[doc_id]}"
         f'"></span>{title}</span>'
         for title, doc_id in LEGEND_DOCUMENTS
+        if doc_id in present
     )
-    edges = (
-        '<span style="margin-right:14px;white-space:nowrap">'
-        '<span style="display:inline-block;width:24px;border-top:2px dashed #555;vertical-align:3px;'
-        'margin-right:4px"></span>HasSchema (instance to its schema)</span>'
-        '<span style="white-space:nowrap">'
-        '<span style="display:inline-block;width:24px;border-top:2px solid #555;vertical-align:3px;'
-        'margin-right:4px"></span>Property link, for example schema:worksFor</span>'
-    )
+    kinds = {edge["kind"] for edge in edges}
+    edge_entries = ""
+    if "has_schema" in kinds:
+        edge_entries += (
+            '<span style="margin-right:14px;white-space:nowrap">'
+            '<span style="display:inline-block;width:24px;border-top:2px dashed #555;vertical-align:3px;'
+            'margin-right:4px"></span>HasSchema (instance to its schema)</span>'
+        )
+    if "property" in kinds:
+        edge_entries += (
+            '<span style="white-space:nowrap">'
+            '<span style="display:inline-block;width:24px;border-top:2px solid #555;vertical-align:3px;'
+            'margin-right:4px"></span>Property link, for example schema:worksFor</span>'
+        )
     return (
         '<div id="pl-legend" style="font:13px sans-serif;line-height:1.6;color:#333">'
-        f"<div>{swatches}</div><div>{edges}</div></div>"
+        f"<div>{swatches}</div><div>{edge_entries}</div></div>"
     )
 
 
@@ -243,7 +262,7 @@ class GraphPane:
         )
         self.summary = pn.pane.Markdown(summary_text(0, 0), margin=(0, 10))
         self.message = pn.pane.Markdown("", margin=(0, 10))
-        self.legend = pn.pane.HTML(legend_html(), margin=(0, 10, 5, 10), sizing_mode="stretch_width")
+        self.legend = pn.pane.HTML(legend_html([], []), margin=(0, 10, 5, 10), sizing_mode="stretch_width")
         self.graph_data = pn.pane.HTML(graph_data_html([], []), height=0, margin=0)
         self.detail = pn.Column(sizing_mode="stretch_width", margin=0)
         # Node details and Schema editor share the width 1:2 (flex factors of the two cards).
@@ -457,5 +476,8 @@ class GraphPane:
             self.network.edges = vis_edges
         self.summary.object = summary_text(len(nodes), len(edges))
         self.graph_data.object = graph_data_html(nodes, edges)
+        legend = legend_html(nodes, edges)
+        if self.legend.object != legend:
+            self.legend.object = legend
         self.message.object = f"⚠️ {state.graph_message}" if state.graph_message else ""
         self._render_detail(state)

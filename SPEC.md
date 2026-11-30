@@ -300,6 +300,10 @@ The Organisation schema is complete from the start: `@context`, `properties` and
 ### 9.3 Edges
 
 - `HasSchema`: from an instance node to the node of its schema.
+- The legend under the graph lists only the document colors (Person instance, Person schema,
+  Organisation instance, Organisation schema, Employee schema) and edge types (`HasSchema`,
+  property link) that occur in the current graph. It grows with the steps, for example the
+  Organisation entries appear in step 4 and the Employee schema entry after an Employee exists.
 - One edge for each property that the context maps to an IRI and whose value is the IRI of
   another entity in the graph. Edge label: the compact IRI, for example `schema:worksFor`.
 - The Employee schema maps `employed_at` to `foaf:member` with `@reverse` (primary mapping) and
