@@ -313,7 +313,7 @@ The Organisation schema is complete from the start: `@context`, `properties` and
   Organisation to the Employee and `schema:worksFor` from the Employee to the Organisation. Both
   belong to the property `employed_at`.
 - The JSON-LD expansion adds only exactMatch synonyms (OO-LD default). The graph also requests
-  closeMatch synonyms: it draws their edges dashed, marks them with `"match": "closeMatch"`, and
+  closeMatch synonyms: it draws their edges solid like other edges, marks them with `"match": "closeMatch"`, and
   takes the target from the value of the term. broadMatch, narrowMatch and relatedMatch synonyms
   give no edges. Further `x-oold-context` mappings: `full_name` as `schema:name` (exactMatch) is used for
   the expansion, so that `schema:name` gives the node label. `email` as `schema:email` is a

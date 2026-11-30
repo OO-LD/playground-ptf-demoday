@@ -286,7 +286,7 @@ def test_employee_close_match_edge_is_marked():
     bob = "https://example.org/person/bob"
     works = [e for e in edges if e["label"] == "schema:worksFor"]
     assert len(works) == 1
-    assert works[0]["match"] == "closeMatch" and works[0]["dashes"] is True
+    assert works[0]["match"] == "closeMatch" and "dashes" not in works[0]
     assert (works[0]["from"], works[0]["to"], works[0]["kind"]) == (bob, org, "property")
     assert works[0]["callback_name_dict"] == {"delete": "Delete link"}
     member = [e for e in edges if e["label"] == "foaf:member"]

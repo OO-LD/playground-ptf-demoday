@@ -58,3 +58,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-27 | Left section (editors) and right section (graph) have 50 % width each | Author request |
 | 2026-11-30 | Step 6 has three sub-tasks (Person, Organisation, Employee) and turns green when all are done; explore text on Person and Employee schemas; concept sentences on ids, links and triples in steps 4 and 5 | Author request |
 | 2026-11-30 | Legend shows only entries for nodes and edges that are in the graph | Author request |
+| 2026-11-30 | closeMatch edges are drawn solid like other edges | Author request |

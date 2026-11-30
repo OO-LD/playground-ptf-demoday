@@ -238,7 +238,6 @@ def build(state: PlaygroundState) -> tuple[list[dict], list[dict]]:
                 }
                 if match == "closeMatch":
                     edge["match"] = "closeMatch"
-                    edge["dashes"] = True
                 edges.append(edge)
     for schema_iri, schema_doc_id in schema_nodes.items():
         title = schemas[schema_iri].get("title")

@@ -76,6 +76,6 @@ done:
       schema:name as an exact match. That is why the Employee node shows its name like a Person node.
     - >-
       The FOAF link points the other way: foaf:member goes from the Organisation to the Employee. Its
-      close match schema:worksFor goes from the Employee to the Organisation and is drawn dashed.
+      close match schema:worksFor goes from the Employee to the Organisation.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
   control: []
