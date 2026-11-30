@@ -63,20 +63,44 @@ def test_step_3_explains_the_label_change():
         assert text in observe
 
 
-def test_step_6_names_both_buttons_and_the_link():
+TASKS = ("Add at least one more Person.", "Add one more Organisation.", "Add at least one more Person.")
+
+
+def test_step_6_has_three_sub_tasks_and_the_employee_sentence():
     current = guide.guide_for(state_with(*ORDER[:-1]))
     assert current.key == STEP_ADD_MORE and current.step == 6
-    for text in ("Add more Persons", "Add more Organisations"):
-        assert text in current.click
-    assert "linked to the newest Organisation" in current.observe
-    assert current.controls == ("add_person", "add_organisation")
+    assert current.title == "Add more"
+    assert tuple(t for t, _ in current.tasks) == TASKS
+    assert [d for _, d in current.tasks] == [False, False, False]
+    assert current.observe == "A Person added to another Organisation than the first one uses another schema: Employee."
+    assert current.controls == ("add_person",)
 
 
-def test_after_step_6_the_guide_points_to_more_and_to_graph_edits():
+def test_step_6_highlight_and_checks_follow_the_sub_tasks():
+    from oold_playground.core import actions
+
+    s = walkthrough_states()[-1]
+    s = actions.add_example(s, "person")
+    current = guide.guide_for(s)
+    assert [d for _, d in current.tasks] == [True, False, False] and current.controls == ("add_organisation",)
+    s = actions.add_example(s, "organisation")
+    current = guide.guide_for(s)
+    assert [d for _, d in current.tasks] == [True, True, False] and current.controls == ("add_person",)
+    html = guide_html(s)
+    assert html.count('data-state="done"') == 2 and html.count('data-state="open"') == 1
+    assert all(t in html for t in TASKS)
+    s = actions.add_example(s, "person")
+    assert guide.guide_for(s).key == guide.DONE
+
+
+def test_after_step_6_the_guide_lists_what_to_explore():
     current = guide.guide_for(state_with(*ORDER))
-    for text in ("Add more Persons", "Add more Organisations", "click a node", "right-click a link", "select in the node details"):
-        assert text in current.click
-    assert current.controls == ()
+    assert current.title == "All 6 steps are done, now explore" and current.controls == ()
+    assert len(current.tasks) == 6 and all(d is None for _, d in current.tasks)
+    assert "Person and Employee" in current.tasks[0][0]
+    assert "Undo and Reset" in current.observe
+    html = guide_html(state_with(*ORDER))
+    assert "<li>" in html and "foaf:member" in html and "pl-task" not in html
 
 
 def test_completed_step_numbers():
@@ -136,13 +160,23 @@ def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset(
     assert "pl-check" in app.page._badge_second_node.object
     press(app.page.link_both)
     assert "Step 6 of 6: Add more" in app.page.guide.pane.object
-    assert highlighted(app) == ["add_organisation", "add_person"]
+    assert highlighted(app) == ["add_person"]
     assert ">6</span>" in app.page._badge_add_more.object and "pl-check" not in app.page._badge_add_more.object
+    assert highlighted(app) == ["add_person"] and app.page.add_organisation.disabled
+    press(app.page.add_person)
+    assert highlighted(app) == ["add_organisation"] and not app.page.add_organisation.disabled
     press(app.page.add_organisation)
+    assert highlighted(app) == ["add_person"] and "pl-check" not in app.page._badge_add_more.object
+    press(app.page.add_person)
     assert "All 6 steps are done" in app.page.guide.pane.object and highlighted(app) == []
     assert "pl-check" in app.page._badge_add_more.object
     press(app.page.add_person)
     assert "pl-check" in app.page._badge_add_more.object
+    app.undo()
+    assert "pl-check" in app.page._badge_add_more.object
+    app.undo()
+    assert "Step 6 of 6: Add more" in app.page.guide.pane.object
+    assert "pl-check" not in app.page._badge_add_more.object
     app.undo()
     app.undo()
     assert "Step 6 of 6: Add more" in app.page.guide.pane.object

@@ -23,6 +23,23 @@ def _progress_html(done: frozenset[int], current: int | None) -> str:
     return "".join(items)
 
 
+def _tasks_html(tasks) -> str:
+    if not tasks:
+        return ""
+    items = []
+    for text, finished in tasks:
+        if finished is None:
+            items.append(f"<li>{html.escape(text)}</li>")
+        else:
+            mark = "✅" if finished else "⬜"
+            state = "done" if finished else "open"
+            items.append(
+                f'<li class="pl-task" data-state="{state}" style="list-style:none;margin-left:-20px">'
+                f"{mark} {html.escape(text)}</li>"
+            )
+    return f'<ul style="margin:2px 0 4px 0;padding-left:24px">{"".join(items)}</ul>'
+
+
 def guide_html(state: PlaygroundState) -> str:
     current = guide.guide_for(state)
     done = guide.completed_step_numbers(state)
@@ -32,8 +49,9 @@ def guide_html(state: PlaygroundState) -> str:
         'border-left:6px solid #1f5fd6;border-radius:6px;padding:8px 14px">'
         f'<div style="margin-bottom:4px">{_progress_html(done, current.step)}'
         f'<b style="font-size:17px;vertical-align:2px;margin-left:6px">{html.escape(current.heading)}</b></div>'
-        f"<div><b>What to do:</b> {html.escape(current.click)}</div>"
-        f"<div><b>What you will see:</b> {html.escape(current.observe)}</div>"
+        + (f"<div><b>What to do:</b> {html.escape(current.click)}</div>" if current.click else "")
+        + _tasks_html(current.tasks)
+        + f"<div><b>What you will see:</b> {html.escape(current.observe)}</div>"
         "</div>"
     )
 

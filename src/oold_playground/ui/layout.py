@@ -178,7 +178,11 @@ class Page:
         self.undo.disabled = not can_undo
         can_add = actions.can_add_examples(state)
         self.add_person.disabled = not can_add or actions.next_example_number(state, "person") is None
-        self.add_organisation.disabled = not can_add or actions.next_example_number(state, "organisation") is None
+        self.add_organisation.disabled = (
+            not can_add
+            or not state.example_ids("person")
+            or actions.next_example_number(state, "organisation") is None
+        )
         self.graph.set_height(graph_height(state))
         self.guide.render(state)
         self._render_highlight(guide.guide_for(state))

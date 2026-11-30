@@ -62,11 +62,13 @@ def test_there_is_no_add_link_card(pg):
 
 def test_employee_schema_and_both_edges(pg):
     pg.run_steps(5)
-    pg.click(ORGANISATIONS)
-    pg.expect_graph(5, 4)
     pg.click(PERSONS)
-    pg.expect_graph(7, 7)
-    graph = pg.wait_graph_data(lambda g: len(g["edges"]) == 7)
+    pg.expect_graph(5, 5)
+    pg.click(ORGANISATIONS)
+    pg.expect_graph(6, 6)
+    pg.click(PERSONS)
+    pg.expect_graph(8, 9)
+    graph = pg.wait_graph_data(lambda g: len(g["edges"]) == 9)
     assert any(n["kind"] == "schema" and n["label"] == "Employee" for n in graph["nodes"])
     labels = {e["label"] for e in pg.edges("property")}
     assert {"foaf:member", "schema:worksFor"} <= labels
@@ -77,10 +79,14 @@ def test_employee_schema_and_both_edges(pg):
 
 def test_link_select_moves_the_edge(pg):
     pg.run_steps(5)
-    pg.click(ORGANISATIONS)
-    pg.expect_graph(5, 4)
-    pg.click_node(YELLOW)
+    pg.click_node(YELLOW)  # only the main Person is yellow here; it stays selected after the next clicks
     pg.link_select("works_for").wait_for()
+    pg.click(PERSONS)
+    pg.click(ORGANISATIONS)
+    pg.expect_graph(6, 6)
+    end = time.time() + 15
+    while len(pg.link_options("works_for")) < 3 and time.time() < end:
+        time.sleep(0.2)
     options = pg.link_options("works_for")
     assert options[:2] == ["(none)", "ACME Inc."] and len(options) == 3
     assert pg.link_select("works_for").input_value() != ""
@@ -88,24 +94,26 @@ def test_link_select_moves_the_edge(pg):
     pg.choose_link("works_for", other)
     old_select = pg.link_select("works_for").element_handle()
     pg.apply_details()
-    pg.wait_graph_data(lambda g: [e["to"] for e in g["edges"] if e["label"] == "schema:worksFor"] != [data.ACME_IRI])
-    assert data.ACME_IRI not in {e["to"] for e in pg.edges("property")}
+    pg.wait_graph_data(lambda g: any(e["to"] != data.ACME_IRI for e in g["edges"] if e["label"] == "schema:worksFor"))
+    # only the first added Person still works for ACME Inc.
+    assert [e["to"] for e in pg.edges("property")].count(data.ACME_IRI) == 1
     # "(none)" removes the link
     # the node stays selected; wait until the form is rebuilt and its select shows the new target
     old_select.wait_for_element_state("hidden", timeout=15000)
     expect(pg.link_select("works_for").locator("option:checked")).to_have_text(other)
     pg.choose_link("works_for", "(none)")
     pg.apply_details()
-    pg.wait_graph_data(lambda g: not [e for e in g["edges"] if e["kind"] == "property"])
+    pg.wait_graph_data(lambda g: len([e for e in g["edges"] if e["kind"] == "property"]) == 1)
 
 
 def test_works_for_select_offers_only_organisations(pg):
     pg.run_steps(5)
-    pg.click(ORGANISATIONS)
-    pg.click_node(YELLOW)  # only the main Person is yellow here; it stays selected after the next click
+    pg.click_node(YELLOW)  # only the main Person is yellow here; it stays selected after the next clicks
     pg.link_select("works_for").wait_for()
     pg.click(PERSONS)
-    graph = pg.wait_graph_data(lambda g: len([n for n in g["nodes"] if n["kind"] != "schema"]) == 4)
+    pg.click(ORGANISATIONS)
+    pg.click(PERSONS)
+    graph = pg.wait_graph_data(lambda g: len([n for n in g["nodes"] if n["kind"] != "schema"]) == 5)
     organisations = {n["label"] for n in graph["nodes"] if n["kind"] != "schema" and "/org/" in n["id"]}
     persons = {n["label"] for n in graph["nodes"] if n["kind"] != "schema" and "/person/" in n["id"]}
     # The options do not change when the range works, so there is no change to wait for. Read them

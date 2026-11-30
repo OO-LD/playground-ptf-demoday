@@ -155,10 +155,17 @@ reference value, red for the context mapping, green for the schema property.
   works for the example Organisation that was added last (order of addition, not the number). When
   there is none, or all were deleted, it works for the Organisation instance (ACME Inc.). The graph
   shows a `schema:worksFor` edge for it.
-- "Add more Organisations" adds the next prepared Organisation example to the graph.
+- "Add more Organisations" adds the next prepared Organisation example to the graph. It stays
+  disabled until at least one example Person exists (and step 5 is done).
 - Each button adds up to five examples. After that, the button is disabled.
-- Both buttons are step 6 of the walkthrough. Step 6 is done after the first successful click on
-  either button. The guide then shows the final text.
+- Both buttons are step 6 of the walkthrough. Step 6 has three sub-tasks in this order: add at least
+  one more Person, add one more Organisation, add at least one more Person (it becomes an Employee).
+  The guide shows them as a checklist with a check mark for each finished sub-task, and the
+  highlight follows the next open sub-task. Step 6 is done when the added examples include a Person
+  with the Person schema, an Organisation and a Person with the Employee schema (derived from the
+  documents, so Undo removes the completion). The guide then shows the final text: "All 6 steps are
+  done, now explore" with a list on the Person and Employee schemas, the node details and the
+  FOAF mapping. The guide texts of steps 4 and 5 explain ids as web addresses and links as triples.
 - A click on either button collapses the four document boxes (Person instance, Person schema,
   Organisation instance, Organisation schema). Undo restores them.
 - Example entities get no editor. Their documents exist in memory. Edits in the graph change these
@@ -398,8 +405,9 @@ Each criterion names a check that can fail.
    block moves that block with the text.
 8. Each step button, clicked a second time, does not change the document.
 9. "Add more Persons" adds one node per click with a `schema:worksFor` edge to the newest added
-   Organisation (ACME without one), collapses the four document boxes, completes step 6, and is
-   disabled after five clicks. The same applies to "Add more Organisations" without the edge.
+   Organisation (ACME without one), collapses the four document boxes, and is disabled after five
+   clicks. The same applies to "Add more Organisations" without the edge. Step 6 is completed after a
+   Person, an Organisation and an Employee were added (in this order).
 10. Changing the name of a node in the graph changes the `name` line in the matching editor.
     Changing `name` in an editor changes the node label.
 11. Deleting the `schema:worksFor` edge in the graph removes `works_for` from the Person instance.
@@ -416,7 +424,8 @@ Each criterion names a check that can fail.
 The author confirmed these points on 2026-11-19. They are part of the spec above.
 
 1. A "Reset" button restores the initial state.
-2. The "Add more ..." buttons stay disabled until step 5 is done.
+2. The "Add more ..." buttons stay disabled until step 5 is done. "Add more Organisations" also
+   stays disabled until an example Person exists.
 3. The parts that "Link both" inserts are colored by their building block.
 4. The YAML/JSON switch removes the color blocks of that editor.
 5. The graph rejects actions that make a document invalid. In addition, an "Undo" button reverses

@@ -18,7 +18,8 @@ def test_add_more_persons_and_organisations(pg):
     assert not pg.is_enabled(PERSONS) and not pg.is_enabled(ORGANISATIONS)
     pg.click("Link both")
     pg.expect_graph(4, 3)
-    assert pg.is_enabled(PERSONS) and pg.is_enabled(ORGANISATIONS)
+    # Organisations need a Person example first
+    assert pg.is_enabled(PERSONS) and not pg.is_enabled(ORGANISATIONS)
 
     # each person: one node, the HasSchema edge and the schema:worksFor edge to ACME
     nodes, edges = pg.graph()
@@ -72,13 +73,18 @@ def test_step_6_badge_check_mark_and_collapse(pg):
         while pg.card_expanded(title) and time.time() < end:
             time.sleep(0.1)
         assert not pg.card_expanded(title), title
-    # step 6 is done after the first click
-    pg.page.locator(".pl-check").first.wait_for()
-    assert badge_with_check(pg)
+    # step 6 needs a Person, an Organisation and an Employee
+    assert not badge_with_check(pg)
     pg.click(ORGANISATIONS)
     pg.expect_graph(6, 6)
-    pg.click("Undo")
-    pg.click("Undo")
+    assert not badge_with_check(pg)
+    pg.click(PERSONS)
+    # the Employee brings its schema node, HasSchema, foaf:member and schema:worksFor
+    pg.expect_graph(8, 9)
+    pg.page.locator(".pl-check").first.wait_for()
+    assert badge_with_check(pg)
+    for _ in range(3):
+        pg.click("Undo")
     pg.expect_graph(4, 3)
     for title in (PERSON_INSTANCE, PERSON_SCHEMA, ORG_INSTANCE, ORG_SCHEMA):
         pg.card(title).locator(".monaco-editor").first.wait_for(state="visible")
@@ -87,18 +93,20 @@ def test_step_6_badge_check_mark_and_collapse(pg):
 
 def test_new_person_links_to_the_newest_organisation(pg):
     pg.run_steps(5)
+    pg.click(PERSONS)
+    pg.expect_graph(5, 5)
     pg.click(ORGANISATIONS)
-    pg.expect_graph(5, 4)
+    pg.expect_graph(6, 6)
     pg.click(ORGANISATIONS)
-    pg.expect_graph(6, 5)
+    pg.expect_graph(7, 7)
     pg.click(PERSONS)
     # the new Person is an Employee: its schema node, HasSchema, foaf:member and schema:worksFor
-    pg.expect_graph(8, 8)
-    pg.wait_graph_data(lambda g: len(g["edges"]) == 8)
+    pg.expect_graph(9, 10)
+    pg.wait_graph_data(lambda g: len(g["edges"]) == 10)
     graph = pg.graph_data()
     labels = {n["id"]: n["label"] for n in graph["nodes"]}
     works_for = [e for e in pg.edges("property") if e["label"] == "schema:worksFor"]
     targets = sorted(labels[e["to"]] for e in works_for)
-    # Alice works for ACME Inc., the new Person for the second added Organisation (Initech)
-    assert targets == ["ACME Inc.", "Initech"], targets
+    # Alice and the first added Person work for ACME Inc., the Employee for the second added Organisation (Initech)
+    assert targets == ["ACME Inc.", "ACME Inc.", "Initech"], targets
     assert data.ACME_IRI in {e["to"] for e in works_for}

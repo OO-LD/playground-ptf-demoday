@@ -38,8 +38,10 @@ orange outline.
 3. JSON-LD context snippet: properties get a meaning (`name` becomes `schema:name`).
 4. Add a second node: the Organisation ACME appears with its schema.
 5. Link both: Alice works for ACME, and the graph shows the link.
-6. Add more Persons or Organisations: a new example document and node appear. A new Person works
-   for the newest added Organisation, or for ACME when there is none. The four main documents collapse.
+6. Add more: add at least one more Person, then one more Organisation, then at least one more
+   Person. A new Person works for the newest added Organisation, or for ACME when there is none,
+   and uses the Employee schema once an Organisation was added. "Add more Organisations" is enabled
+   after the first example Person. The four main documents collapse.
 
 After step 6: add more examples, click a node to edit its values, right-click
 a link to delete it, or change a link with the select of its property in the node details.

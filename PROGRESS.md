@@ -56,3 +56,4 @@ Status values: ✅ done, 🔄 in progress, ⏳ waiting for input, ⬜ open
 | 2026-11-26 | Layout rows: Employees above the Employee schema above the Person schema; example Organisations above the Organisation schema; dropped nodes keep their position until Reset | Author request |
 | 2026-11-26 | Node details show the document value, not the IRI that JSON-LD resolves against the pyld base | Author request |
 | 2026-11-27 | Left section (editors) and right section (graph) have 50 % width each | Author request |
+| 2026-11-30 | Step 6 has three sub-tasks (Person, Organisation, Employee) and turns green when all are done; explore text on Person and Employee schemas; concept sentences on ids, links and triples in steps 4 and 5 | Author request |

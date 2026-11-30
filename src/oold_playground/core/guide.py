@@ -7,6 +7,7 @@ in `completed_steps`, so the guide follows Undo and Reset without extra state.
 from dataclasses import dataclass
 
 from .. import data
+from . import documents
 from .state import (
     STEP_ADD_MORE,
     STEP_CONTEXT,
@@ -31,6 +32,8 @@ class Guide:
     click: str
     observe: str
     controls: tuple[str, ...]
+    # (text, done) for a checklist, done is None for a list without check marks
+    tasks: tuple[tuple[str, bool | None], ...] = ()
 
     @property
     def heading(self) -> str:
@@ -44,17 +47,47 @@ def next_key(state: PlaygroundState) -> str:
     return next((s for s in WALKTHROUGH if s not in state.completed_steps), DONE)
 
 
+def _example_schema(state: PlaygroundState, doc_id: str) -> str | None:
+    try:
+        value = documents.parse(state.text(doc_id), state.fmt(doc_id)).get("$schema")
+    except (documents.DocumentError, AttributeError, KeyError):
+        return None
+    return value if isinstance(value, str) else None
+
+
+def add_more_tasks(state: PlaygroundState) -> tuple[bool, bool, bool]:
+    """Sub-tasks of step 6, derived from the added examples: a Person with the Person schema,
+    an Organisation, and a Person with the Employee schema."""
+    persons = [_example_schema(state, i) for i in state.example_ids("person") if i in state.documents]
+    organisations = [i for i in state.example_ids("organisation") if i in state.documents]
+    return (
+        data.PERSON_SCHEMA_IRI in persons,
+        bool(organisations),
+        data.EMPLOYEE_SCHEMA_IRI in persons,
+    )
+
+
 def guide_for(state: PlaygroundState) -> Guide:
     key = next_key(state)
     texts = data.guide()
     entry = texts[DONE] if key == DONE else texts["steps"][key]
+    controls = tuple(entry["control"])
+    task_texts = tuple(" ".join(t.split()) for t in entry.get("tasks", ()))
+    if key == STEP_ADD_MORE:
+        flags = add_more_tasks(state)
+        tasks = tuple(zip(task_texts, flags))
+        # highlight follows the first open sub-task: Person, Organisation, Person
+        controls = ("add_organisation",) if flags[0] and not flags[1] else ("add_person",)
+    else:
+        tasks = tuple((t, None) for t in task_texts)
     return Guide(
         key=key,
         step=entry["step"],
         title=entry["title"],
-        click=" ".join(entry["click"].split()),
+        click=" ".join(entry.get("click", "").split()),
         observe=" ".join(entry["observe"].split()),
-        controls=tuple(entry["control"]),
+        controls=controls,
+        tasks=tasks,
     )
 
 

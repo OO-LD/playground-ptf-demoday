@@ -10,15 +10,17 @@ Choices:
 - "Insert snippet to schema" of a snippet card collapses that card, also when the text does not change.
 - "Add more ..." is enabled after "Link both" (STEP_LINK_BOTH). A deleted example frees its number,
   and the next addition uses the lowest free number.
-- "Add more ..." counts as step 6 after its first success. It collapses the four editor documents.
+- "Add more ..." is step 6. It is completed when the added examples include a Person with the Person
+  schema, an Organisation and a Person with the Employee schema (guide.add_more_tasks). It collapses the four editor documents.
   A new example Person links to the newest added example Organisation, or to the main
-  Organisation instance when there is none.
+  Organisation instance when there is none. "Add more Organisations" needs a Person example first.
 - A successful action clears `graph_message`. A rejected graph edit returns the old state with
   the reason in `graph_message` (see graph_model).
 """
 
 from .. import data
 from . import documents, graph_model, snippets
+from .guide import add_more_tasks
 from .state import (
     STEP_ADD_MORE,
     STEP_CONTEXT,
@@ -193,6 +195,8 @@ def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
     number = next_example_number(state, kind)
     if not can_add_examples(state) or number is None:
         return state
+    if kind == "organisation" and not state.example_ids("person"):
+        return state
     doc_id = example_doc_id(kind, number)
     example = dict(data.example_documents(kind)[number - 1])
     if kind == "person":
@@ -207,7 +211,9 @@ def add_example(state: PlaygroundState, kind: str) -> PlaygroundState:
         added_examples=state.added_examples + (doc_id,),
         expanded_editors=tuple(i for i in state.expanded_editors if i not in data.DOC_IDS),
     )
-    return _with_step(state, new, STEP_ADD_MORE)
+    if all(add_more_tasks(new)):
+        return _with_step(state, new, STEP_ADD_MORE)
+    return new.evolve(graph_message=None)
 
 
 def edit_text(state: PlaygroundState, doc_id: str, text: str, decorations) -> PlaygroundState:

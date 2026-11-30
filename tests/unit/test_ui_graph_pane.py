@@ -328,7 +328,7 @@ def test_graph_has_no_physics_and_a_fixed_layout():
 def test_employee_and_example_organisation_rows_above_the_schemas():
     from oold_playground.ui.graph_pane import ROW_HEIGHT, layout_positions
 
-    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    state = actions.add_example(actions.add_example(actions.add_example(linked_state(), "person"), "organisation"), "person")
     nodes = graph_model.build(state)[0]
     pos = layout_positions(nodes)
     person, employee_schema = pos[data.PERSON_SCHEMA_IRI], pos[data.EMPLOYEE_SCHEMA_IRI]
@@ -359,9 +359,10 @@ def test_dropped_node_keeps_its_position_until_reset(pane):
 
 
 def test_employee_has_an_employed_at_select(pane):
-    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    state = actions.add_example(actions.add_example(actions.add_example(linked_state(), "person"), "organisation"), "person")
+    state = actions.add_example(state, "person")  # person_example_3 has an email
     pane.render(state)
-    node = next(n for n in graph_model.build(state)[0] if n["kind"] == "example" and n["doc_id"].startswith("person"))
+    node = next(n for n in graph_model.build(state)[0] if n["doc_id"] == "person_example_3")
     pane.network.handle_network_event("click", {"nodes": [node["id"]]})
     select, original = pane._links["employed_at"]
     assert select.name == "employed_at" and original == select.value
@@ -369,7 +370,7 @@ def test_employee_has_an_employed_at_select(pane):
 
 
 def test_employee_without_email_has_no_email_select(pane):
-    state = actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    state = actions.add_example(actions.add_example(actions.add_example(linked_state(), "person"), "organisation"), "person")
     state = actions.add_example(state, "person")
     doc_id = "person_example_2"
     assert "email" not in documents.parse(state.text(doc_id), state.fmt(doc_id))
@@ -392,7 +393,7 @@ def test_organisation_without_url_has_no_url_select(pane):
 
 def range_state():
     """Linked state with an example Person and an example Organisation (the example Person is an Employee)."""
-    return actions.add_example(actions.add_example(linked_state(), "organisation"), "person")
+    return actions.add_example(actions.add_example(actions.add_example(linked_state(), "person"), "organisation"), "person")
 
 
 def click_node(pane, doc_id):
@@ -412,7 +413,7 @@ def test_works_for_select_offers_only_organisations(pane):
 
 def test_employed_at_select_offers_only_organisations(pane):
     pane.render(range_state())
-    click_node(pane, "person_example_1")
+    click_node(pane, "person_example_2")
     options = pane._links["employed_at"][0].options
     organisation_ids = {n["id"] for n in pane._nodes if n["doc_id"].startswith("organisation") and n["kind"] != "schema"}
     assert list(options.values())[0] is None and set(list(options.values())[1:]) == organisation_ids

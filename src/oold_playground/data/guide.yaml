@@ -4,6 +4,8 @@
 #   title    short title
 #   click    one sentence: what to click
 #   observe  one sentence: what to observe afterwards
+#   tasks    optional list of texts. Step 6: a checklist of sub-tasks with check marks that follow the
+#            state. "done": a list without check marks. When click is empty, it is not shown.
 #   control  ids of the controls that get the highlight
 steps:
   schema_reference:
@@ -37,29 +39,43 @@ steps:
     click: Click "Add a second node" at the top.
     observe: >-
       The Organisation instance and the Organisation schema appear on the left, and the graph gets
-      an Organisation node with its own schema node.
+      an Organisation node with its own schema node. Each document has an id (mapped to @id), a global
+      web address that makes the JSON document a web resource.
     control: [second_node]
   link_both:
     step: 5
     title: Link both
     click: Click "Link both" at the top.
     observe: >-
-      A works_for line appears in the Person instance, the Person schema gets the matching context
-      and schema parts, and the graph shows a schema:worksFor edge from the Person to the Organisation.
+      A works_for line with the id of the Organisation appears in the Person instance. This id links the
+      two documents. The Person schema gets the matching context and schema parts, and the graph shows a
+      schema:worksFor edge from the Person to the Organisation. Each edge is a triple of subject,
+      predicate and object: Alice, schema:worksFor, ACME Inc.
     control: [link_both]
   add_more:
     step: 6
     title: Add more
-    click: Click "Add more Persons" or "Add more Organisations" above the graph.
+    click: Click the buttons above the graph, in the order of this list.
+    tasks:
+      - Add at least one more Person.
+      - Add one more Organisation.
+      - Add at least one more Person.
     observe: >-
-      A new example document and a new node appear. A new Person is linked to the newest
-      Organisation. The four main documents collapse.
+      A Person added to another Organisation than the first one uses another schema: Employee.
     control: [add_person, add_organisation]
 done:
   step: null
   title: All 6 steps are done, now explore
-  click: >-
-    Click "Add more Persons" or "Add more Organisations" again, click a node to change its values,
-    right-click a link to delete it, or change a link with the select in the node details.
+  tasks:
+    - "The two Organisations define different schemas for their people: Person and Employee."
+    - Click the nodes and compare their values in the node details.
+    - Click the Person schema node and the Employee schema node and compare them in the Schema editor.
+    - The Person schema uses schema.org as its primary ontology, the Employee schema uses FOAF.
+    - >-
+      Different keys can have the same meaning: full_name maps to foaf:name, and x-oold-context adds
+      schema:name as an exact match. That is why the Employee node shows its name like a Person node.
+    - >-
+      The FOAF link points the other way: foaf:member goes from the Organisation to the Employee. Its
+      close match schema:worksFor goes from the Employee to the Organisation and is drawn dashed.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
   control: []
