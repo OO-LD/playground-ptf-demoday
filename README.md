@@ -19,7 +19,7 @@ uv run python build/build.py --offline --keep-list build/vendor_keep.txt
 uv run python build/static_server.py
 ```
 
-Then open `http://localhost:8000/demoday-playground/index.html` in Chrome or Edge.
+Then open `http://localhost:8000/demoday-playground/index.html` in Chrome, Edge or Firefox.
 
 - The first load takes about 10 seconds, until Python runs in the browser.
 - After the build, the page needs no internet access. A service worker serves all library files
