@@ -48,6 +48,9 @@ def test_splitter_drag_changes_the_split_and_double_click_resets(pg):
     handle = page.locator("div[style*='col-resize']").first
     handle.wait_for(state="visible")
     spot = handle.bounding_box()
+    # the handle spans the height of the sections, at least the graph section
+    graph = box(page.locator("#pl-legend"))
+    assert spot["y"] + spot["height"] >= graph["y"], (spot, graph)
     x, y = spot["x"] + spot["width"] / 2, spot["y"] + 20
     page.mouse.move(x, y)
     page.mouse.down()

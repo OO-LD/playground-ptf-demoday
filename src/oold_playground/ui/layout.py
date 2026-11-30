@@ -39,10 +39,33 @@ class Splitter(pn.custom.JSComponent):
     _esm = """
 export function render({model, el}) {
   const host = el.getRootNode().host || el
+  el.style.height = "100%"
   const handle = document.createElement("div")
-  handle.style.cssText = "width:8px;height:100%;min-height:100px;background:#ddd;cursor:col-resize;"
-  handle.onmouseenter = () => { handle.style.background = "#aaa" }
-  handle.onmouseleave = () => { handle.style.background = "#ddd" }
+  handle.title = "Drag to change the width of the two sections. Double click: 50/50."
+  handle.style.cssText = "position:relative;width:12px;height:100%;background:#e3e3e3;cursor:col-resize;" +
+    "border-left:1px solid #c8c8c8;border-right:1px solid #c8c8c8;box-sizing:border-box;"
+  // Grip with six dots. It stays in the middle of the visible part of the page while it scrolls.
+  const grip = document.createElement("div")
+  grip.style.cssText = "position:sticky;top:calc(50vh - 22px);margin:0 auto;width:10px;height:44px;" +
+    "border-radius:5px;background:#9a9a9a;display:flex;flex-direction:column;align-items:center;" +
+    "justify-content:space-evenly;pointer-events:none;"
+  for (let i = 0; i < 3; i++) {
+    const row = document.createElement("div")
+    row.style.cssText = "display:flex;gap:2px;"
+    for (let j = 0; j < 2; j++) {
+      const dot = document.createElement("div")
+      dot.style.cssText = "width:2px;height:2px;border-radius:1px;background:#fff;"
+      row.appendChild(dot)
+    }
+    grip.appendChild(row)
+  }
+  handle.appendChild(grip)
+  const highlight = (on) => {
+    handle.style.background = on ? "#cfe0f7" : "#e3e3e3"
+    grip.style.background = on ? "#1f5fd6" : "#9a9a9a"
+  }
+  handle.onmouseenter = () => highlight(true)
+  handle.onmouseleave = () => highlight(false)
   handle.ondblclick = () => { model.ratio = 0.5 }
   handle.onmousedown = (down) => {
     down.preventDefault()
@@ -72,7 +95,7 @@ export function render({model, el}) {
   el.appendChild(handle)
 }
 """
-    _stylesheets = [":host { align-self: stretch; flex: 0 0 8px; }"]
+    _stylesheets = [":host { align-self: stretch; flex: 0 0 12px; height: auto !important; }"]
 
 
 # Height of a Panel button (SPEC 4). The gaps in the left column are multiples of it.
@@ -212,7 +235,7 @@ class Page:
             stylesheets=[RIGHT_CSS],
             margin=(0, 10),
         )
-        self.splitter = Splitter(margin=0, width=8)
+        self.splitter = Splitter(margin=0, width=12, sizing_mode="stretch_height")
 
         def on_ratio(event) -> None:
             left.stylesheets = [section_css(event.new)]
