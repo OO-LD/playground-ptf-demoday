@@ -166,6 +166,11 @@ reference value, red for the context mapping, green for the schema property.
   documents, so Undo removes the completion). The guide then shows the final text: "All 6 steps are
   done, now explore" with a list on the Person and Employee schemas, the node details and the
   FOAF mapping. The guide texts of steps 4 and 5 explain ids as web addresses and links as triples.
+- The guide card has two small buttons, "<" and ">", in its top right corner. They show the card of
+  the previous or next step in walkthrough order, and the final card after step 6. They are
+  disabled at the ends and work before and after all steps are done. Browsing changes neither the
+  state, the step badges nor the highlight of the next control. Each new state shows the card of
+  the current step again. A browsed card of step 6 shows its checklist with the real check state.
 - A click on either button collapses the four document boxes (Person instance, Person schema,
   Organisation instance, Organisation schema). Undo restores them.
 - Example entities get no editor. Their documents exist in memory. Edits in the graph change these

@@ -239,3 +239,77 @@ def test_graph_height_includes_the_gaps():
     column = layout.STEP_ROW_HEIGHT + 2 * layout.CARD_HEIGHT + 2 * layout.CARD_HEIGHT + layout.SNIPPET_GAP
     assert layout.SNIPPET_GAP == 2 * layout.BUTTON_HEIGHT and layout.ORGANISATION_GAP == 51
     assert base == max(layout.MIN_GRAPH_HEIGHT, layout.STEP_ROW_HEIGHT + column - layout.RIGHT_OVERHEAD)
+
+
+def test_browse_shows_other_cards_without_changing_the_state():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    state = state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)
+    panel.render(state)
+    assert "Step 3 of 6" in panel.pane.object
+    panel.browse(-1)
+    assert "Step 2 of 6" in panel.pane.object
+    assert guide.guide_for(state).key == STEP_CONTEXT
+    # the badges and their orange next step still show the state
+    assert panel.pane.object.count("#ff6a00") == 1
+    panel.browse(1)
+    panel.browse(1)
+    assert "Step 4 of 6" in panel.pane.object
+
+
+def test_browse_reaches_the_done_card_and_stops_at_the_ends():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(initial_state())
+    assert panel.previous.disabled and not panel.next.disabled
+    panel.browse(-1)
+    assert "Step 1 of 6" in panel.pane.object
+    for _ in range(5):
+        panel.browse(1)
+    assert "Step 6 of 6" in panel.pane.object and not panel.next.disabled
+    panel.browse(1)
+    assert 'data-key="done"' in panel.pane.object and panel.next.disabled and not panel.previous.disabled
+    panel.browse(1)
+    assert 'data-key="done"' in panel.pane.object
+    panel.next.clicks += 1
+    panel.previous.clicks += 1
+    assert "Step 6 of 6" in panel.pane.object
+
+
+def test_browse_works_after_all_steps_are_done():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(state_with(*ORDER))
+    assert 'data-key="done"' in panel.pane.object and panel.next.disabled
+    panel.browse(-1)
+    assert "Step 6 of 6" in panel.pane.object and not panel.next.disabled
+
+
+def test_browsed_step_6_card_shows_the_real_check_state():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(state_with(*ORDER[:-1]))
+    panel.browse(-1)
+    panel.browse(1)
+    assert 'data-state="open"' in panel.pane.object and 'data-state="done"' not in panel.pane.object
+    panel.render(state_with(*ORDER))
+    panel.browse(-1)
+    assert "Step 6 of 6" in panel.pane.object
+
+
+def test_a_new_state_shows_the_current_card_again():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(initial_state())
+    panel.browse(1)
+    panel.browse(1)
+    assert "Step 3 of 6" in panel.pane.object
+    panel.render(initial_state())  # same state, browsing stays
+    assert "Step 3 of 6" in panel.pane.object
+    panel.render(state_with(STEP_SCHEMA_REFERENCE))
+    assert "Step 2 of 6" in panel.pane.object and not panel.previous.disabled

@@ -67,8 +67,12 @@ def add_more_tasks(state: PlaygroundState) -> tuple[bool, bool, bool]:
     )
 
 
-def guide_for(state: PlaygroundState) -> Guide:
-    key = next_key(state)
+CARD_ORDER = WALKTHROUGH + (DONE,)  # the cards that the guide panel can browse
+
+
+def guide_for(state: PlaygroundState, key: str | None = None) -> Guide:
+    """The card of the next step, or the card of `key` (a step name or DONE) when given."""
+    key = key or next_key(state)
     texts = data.guide()
     entry = texts[DONE] if key == DONE else texts["steps"][key]
     controls = tuple(entry["control"])
