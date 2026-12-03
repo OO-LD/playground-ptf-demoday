@@ -91,10 +91,12 @@ steps:
     title: Link both
     click: Click "Link both" at the top.
     observe: >-
-      A works_for line with the id of the Organisation appears in the Person instance. This id links the
-      two documents. The Person schema gets the matching context and schema parts, and the graph shows a
-      schema:worksFor edge from the Person to the Organisation. Each edge is a [triple](https://www.w3.org/TR/rdf11-primer/#section-triple) of subject,
-      predicate and object: Alice, schema:worksFor, ACME Inc.
+      A `works_for` line with the id of the Organisation appears in the Person instance. The Person
+      schema gets a context entry that maps `works_for` to schema:worksFor, and `'@type': '@id'` makes
+      the value a link instead of text. With this mapping the line becomes a
+      [triple](https://www.w3.org/TR/rdf11-primer/#section-triple): the id of the document is the
+      subject (Alice), the mapped key is the predicate (schema:worksFor), and the value is the object
+      (ACME Inc.). The graph shows this triple as an edge from the Person to the Organisation.
     control: [link_both]
   add_more:
     step: 6
@@ -119,7 +121,9 @@ done:
       Different keys can have the same meaning: full_name maps to foaf:name, and x-oold-context adds
       schema:name as an exact match. That is why the Employee node shows its name like a Person node.
     - >-
-      The FOAF link points the other way: foaf:member goes from the Organisation to the Employee. Its
-      close match schema:worksFor goes from the Employee to the Organisation.
+      `employed_at` is a [reverse property](https://www.w3.org/TR/json-ld11/#reverse-properties): the
+      context maps it with `@reverse` to foaf:member. The key is in the Employee document, but the
+      triple points the other way, from the Organisation to the Employee. Its close match
+      schema:worksFor goes from the Employee to the Organisation.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
   control: []

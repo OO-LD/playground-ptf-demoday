@@ -369,7 +369,8 @@ def test_primer_renders_backtick_pairs_as_code_and_escapes_html():
 def test_other_cards_render_plain_texts_without_code():
     from oold_playground.ui import guide_panel
 
-    assert "<code>" not in guide_html(initial_state()) and "<code>" not in guide_html(initial_state(), guide.DONE)
+    assert "<code>" not in guide_html(initial_state())
+    assert "<code>@reverse</code>" in guide_html(initial_state(), guide.DONE)
     assert guide.PRIMER not in guide.WALKTHROUGH and guide.next_key(initial_state()) == STEP_SCHEMA_REFERENCE
     assert guide.CARD_ORDER[0] == guide.PRIMER and guide.STEP_COUNT == 6
     assert guide_panel.guide_html is guide_html
