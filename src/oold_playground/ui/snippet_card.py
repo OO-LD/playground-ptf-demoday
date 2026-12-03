@@ -8,6 +8,7 @@ from .. import data
 from ..core import documents, snippets, validation
 from ..core.state import PlaygroundState
 from .editor_card import validation_result
+from .rich_text import rich_text
 from .style import HIGHLIGHT_CSS, badge_html, text_color
 
 TITLES = {"context": "JSON-LD context snippet", "json_schema": "JSON Schema snippet"}
@@ -47,7 +48,7 @@ class SnippetCard:
         self.card = pn.Card(
             pn.pane.HTML(code_box_html(text, snippet["color"]), margin=(0, 10), sizing_mode="stretch_width"),
             self.button,
-            pn.pane.Markdown(note, margin=(0, 10)),
+            pn.pane.HTML(f"<p style='margin:0'>{rich_text(note)}</p>", margin=(0, 10), sizing_mode="stretch_width"),
             header=header,
             header_background=snippet["color"],
             header_color=text_color(snippet["color"]),

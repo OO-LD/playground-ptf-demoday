@@ -33,6 +33,7 @@ def test_initial_documents():
         "id": data.ALICE_IRI,
         "name": "Alice",
         "email": "alice@example.org",
+        "age": "32",
     }
     assert data.load_yaml("person_schema.yaml") == {
         "$id": data.PERSON_SCHEMA_IRI,
@@ -87,3 +88,9 @@ def test_schema_documents_have_id_first():
         schema = data.load_yaml(f"{doc_id}.yaml")
         assert schema["$id"] == iri
         assert next(iter(schema)) == "$id"
+
+
+def test_json_schema_snippet_has_an_optional_number_age():
+    snippet = next(s for s in data.snippet_definitions() if s["id"] == "json_schema")
+    assert snippet["content"]["properties"]["age"] == {"type": "number"}
+    assert "age" not in snippet["content"]["required"]

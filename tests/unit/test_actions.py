@@ -23,6 +23,12 @@ def parsed(state, doc_id):
     return d.parse(state.text(doc_id), state.fmt(doc_id))
 
 
+def fix_age(state):
+    """Remove the quotes around the age in the Person instance (the exercise of step 2)."""
+    text = state.text("person_instance").replace("age: '32'", "age: 32")
+    return a.edit_text(state, "person_instance", text, state.blocks("person_instance"))
+
+
 def test_step_1():
     s = a.insert_schema_reference(initial_state())
     assert parsed(s, "person_instance")["$schema"] == data.PERSON_SCHEMA_IRI
@@ -154,7 +160,7 @@ def test_snippet_insert_after_format_switch_in_json():
 
 
 def test_graph_edit_rename_and_reject():
-    s = a.link_both(a.add_second_node(a.insert_json_schema(a.insert_context(a.insert_schema_reference(initial_state())))))
+    s = a.link_both(a.add_second_node(fix_age(a.insert_json_schema(a.insert_context(a.insert_schema_reference(initial_state()))))))
     s2 = a.graph_edit(s, {"type": "rename", "doc_id": "person_instance", "name": "Alicia"})
     assert parsed(s2, "person_instance")["name"] == "Alicia"
     s3 = a.graph_edit(s, {"type": "set_value", "doc_id": "person_instance", "key": "name", "value": 5})

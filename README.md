@@ -85,6 +85,13 @@ under the sub-path `/demoday-playground/` and include a run with all external re
 
 - `uv run panel serve src/oold_playground/app.py` runs the app with a Python server, without the
   Pyodide build. This is faster for UI changes.
+- `uv run python build/build.py --offline --keep-list build/vendor_keep.txt` rebuilds `dist/`. Run
+  it after each source change, because `build/static_server.py` serves only the built files.
+- `uv run python build/static_server.py` serves `dist/` at
+  `http://localhost:8000/demoday-playground/index.html`.
+- The browser can keep an old `app.resources.zip` in its HTTP cache, and a hard reload does not
+  replace it. After a rebuild, enable "Disable cache" in the DevTools Network tab or clear the site
+  data of `localhost:8000`.
 - The editor bundle is built from `monaco_patch/` with `npm ci && npm run build`. `build.py` does
   this when the bundle is missing.
 - `build/vendor_keep.txt` lists the library files that the page requests. To record it again, run

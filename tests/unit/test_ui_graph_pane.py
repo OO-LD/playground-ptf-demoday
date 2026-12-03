@@ -19,6 +19,9 @@ def linked_state():
         actions.link_both,
     ):
         state = step(state)
+        if step is actions.insert_json_schema:
+            text = state.text("person_instance").replace("age: '32'", "age: 32")
+            state = actions.edit_text(state, "person_instance", text, state.blocks("person_instance"))
     return state
 
 

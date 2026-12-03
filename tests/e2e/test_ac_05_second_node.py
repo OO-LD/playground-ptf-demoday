@@ -10,6 +10,7 @@ def test_second_node(pg):
     pg.expect_graph(2, 1)
     pg.click("Add a second node")
     pg.expect_graph(4, 2)
+    pg.page.get_by_text(ORG_INSTANCE, exact=True).first.wait_for(state="visible")
     assert pg.card_shown(ORG_INSTANCE)
     assert pg.card_shown(ORG_SCHEMA)
     assert "name:" in pg.text(ORG_INSTANCE)

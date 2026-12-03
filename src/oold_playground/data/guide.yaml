@@ -1,12 +1,52 @@
-# Texts of the guide panel. One entry for each step, in the order of the walkthrough, and "done"
+# Texts of the guide panel. "primer" is the optional card before step 1. One entry for each step, in the order of the walkthrough, and "done"
 # for the state after the last step. Fields:
 #   step     step number of "Step N of 6" (null when there is none)
 #   title    short title
 #   click    one sentence: what to click
 #   observe  one sentence: what to observe afterwards
-#   tasks    optional list of texts. Step 6: a checklist of sub-tasks with check marks that follow the
+#   tasks    optional list of texts. Steps 2 and 6: a checklist of sub-tasks with check marks that follow the
 #            state. "done": a list without check marks. When click is empty, it is not shown.
 #   control  ids of the controls that get the highlight
+# The primer has the extra fields intro (a paragraph) and sections (a list of title and items, shown as
+# closed details). In its texts, a pair of backticks marks inline code.
+primer:
+  step: 0
+  title: Before you start
+  intro: This optional card explains the terms that steps 1 to 6 use. If you know [JSON](https://www.json.org/json-en.html), [JSON Schema](https://json-schema.org/) and [JSON-LD](https://json-ld.org/), click > to skip it.
+  sections:
+    - title: Use cases
+      items:
+        - "Industry: Every new data interface costs money, and an AI that misreads data is a risk. [OO-LD](https://oo-ld.org/latest/) adds no new standard but combines [JSON Schema](https://json-schema.org/) and [JSON-LD](https://json-ld.org/) so that the existing tools of both work on the same document, and ontologies check AI results automatically. Example: digital product passports without isolated solutions. In the European Union, regulation requires product passports for batteries from 2027 onward, and other products will follow."
+        - "Public administration: Media breaks and follow-up questions cost time every day. With OO-LD, existing software uses one document for forms, validation rules and interfaces, without vendor lock-in. Example: an AI assistant prefills a reporting form and answers the questions of citizens from the precise context of the schema, while the system checks every value. The same schema also generates forms that work well with a screen reader."
+        - "Civic tech: Good ideas often fail because data from different groups does not fit together, and nobody has agreed on a common standard yet. With OO-LD, which is open source, each group describes its data in its own schema and maps its keys to shared vocabularies, so machines can derive the mapping between datasets without first agreeing on one schema. Example: open data of municipalities, as in the two organisations with different schemas in this playground."
+    - title: "For beginners: the web and JSON"
+      items:
+        - "[Web standards](https://www.w3.org/standards/) are open rules, for example from [W3C](https://www.w3.org/) and [IETF](https://www.ietf.org/), that let independent systems exchange data. [JSON](https://www.json.org/json-en.html), [JSON Schema](https://json-schema.org/) and [JSON-LD](https://json-ld.org/) are such standards."
+        - A web resource is anything that has a web address (IRI or URL). The address identifies it globally. See step 4.
+        - A web document is a resource that you can retrieve as a file, for example a JSON document.
+        - "JSON is a text format with objects of keys and values, arrays, strings, numbers, true, false and null. Keys are local names. Outside the document they have no defined meaning."
+        - The editors in this playground show the documents in [YAML](https://yaml.org/), another notation for the same data. You can switch them to JSON.
+    - title: "Essentials: instance, schema, validation"
+      items:
+        - An instance document holds the data of one thing, for example the Person Alice.
+        - "A schema document describes which keys, types and required keys the instances of one kind have. [JSON Schema](https://json-schema.org/) is the standard for schema documents, with keywords such as `type`, `properties` and `required`. See step 2."
+        - "One schema serves many instances. This is similar to object orientation: the schema is like a class, and each instance is like an object of that class. Like classes, schemas support inheritance (a schema extends another one with `allOf`) and composition (a property uses another schema with `$ref`)."
+        - "The `$schema` key in an instance holds the web address of its schema. Validators and editors such as [VS Code](https://code.visualstudio.com/) read it to find the schema. See step 1."
+        - "Validation checks an instance against its schema and reports each violation. Valid means that the structure fits, not that the content is true. In step 2 you fix such a violation: `age` must be a number, but the instance has the text \"32\"."
+    - title: "Essentials: linked data and the knowledge graph"
+      items:
+        - "[JSON-LD](https://json-ld.org/) is [JSON](https://www.json.org/json-en.html) with a [`@context`](https://www.w3.org/ns/json-ld.html#context). The context maps the local keys to global IRIs of a shared vocabulary, for example `name` to `schema:name`. See step 3."
+        - "An `id`, mapped to [`@id`](https://www.w3.org/ns/json-ld.html#id), gives a document a global address. Another document links to it by using that address as a value. See steps 4 and 5."
+        - "A type says what kind of value or thing something is. The [JSON Schema](https://json-schema.org/) keyword `type` names a data type such as string, number or object. [`@type`](https://www.w3.org/ns/json-ld.html#type) or `rdf:type` names the class of a thing, such as Person. Both are the same idea at different levels: in most programming languages a data type such as string is also a class. In this playground the class of an instance comes from its `$schema`."
+        - A [knowledge graph](https://www.ibm.com/think/topics/knowledge-graph) is a set of things and the relations between them. The graph panel shows it.
+        - A node is one thing with an id, for example Alice or ACME Inc. Schemas are nodes too.
+        - An edge is one relation between two nodes. Its label is the predicate.
+        - "A [semantic triple](https://www.w3.org/TR/rdf11-primer/#section-triple) is one statement of subject, predicate (property) and object. Example: Alice, schema:worksFor, ACME Inc. The object is either another node or a plain value such as a name."
+    - title: "Good to know: editor support and forms"
+      items:
+        - "Editors such as [VS Code](https://code.visualstudio.com/) read [`$schema`](https://code.visualstudio.com/Docs/languages/json#_json-schemas-and-settings) and use the schema for key completion, help on hover and error marks while you type."
+        - "Libraries such as [JSON Forms](https://jsonforms.io/) or [react-jsonschema-form](https://github.com/rjsf-team/react-jsonschema-form) generate an input form from a [JSON Schema](https://json-schema.org/). One schema then defines the form and the validation, and with the context also the meaning of the data."
+  control: []
 steps:
   schema_reference:
     step: 1
@@ -19,10 +59,14 @@ steps:
   json_schema:
     step: 2
     title: Add a JSON Schema
-    click: Open the green "JSON Schema snippet" and click "Insert snippet to schema".
+    click: Open the green "JSON Schema snippet", click "Insert snippet to schema", then fix the age value in the Person instance.
+    tasks:
+      - Insert the JSON Schema snippet.
+      - Remove the quotes around the age value 32 in the Person instance.
     observe: >-
-      A green block with properties and required appears in the Person schema, and the validation
-      line of the Person instance now checks the instance against it.
+      A green block with properties and required appears in the Person schema. The validation line of
+      the Person instance now shows a schema error: age must be a number, but the instance has the text
+      "32". Remove the quotes, and the line shows Valid.
     control: [json_schema]
   context:
     step: 3
@@ -39,18 +83,20 @@ steps:
     click: Click "Add a second node" at the top.
     observe: >-
       The Organisation instance and the Organisation schema appear on the left, and the graph gets
-      an Organisation node with its own schema node. Each document has an id (mapped to @id), a global
-      web address that makes the JSON document a web resource.
+      an Organisation node with its own schema node. Each document has an id (mapped to [@id](https://www.w3.org/ns/json-ld.html#id)), a global
+      web address that makes the [JSON](https://www.json.org/json-en.html) document a web resource.
     control: [second_node]
   link_both:
     step: 5
     title: Link both
     click: Click "Link both" at the top.
     observe: >-
-      A works_for line with the id of the Organisation appears in the Person instance. This id links the
-      two documents. The Person schema gets the matching context and schema parts, and the graph shows a
-      schema:worksFor edge from the Person to the Organisation. Each edge is a triple of subject,
-      predicate and object: Alice, schema:worksFor, ACME Inc.
+      A `works_for` line with the id of the Organisation appears in the Person instance. The Person
+      schema gets a context entry that maps `works_for` to schema:worksFor, and `'@type': '@id'` makes
+      the value a link instead of text. With this mapping the line becomes a
+      [triple](https://www.w3.org/TR/rdf11-primer/#section-triple): the id of the document is the
+      subject (Alice), the mapped key is the predicate (schema:worksFor), and the value is the object
+      (ACME Inc.). The graph shows this triple as an edge from the Person to the Organisation.
     control: [link_both]
   add_more:
     step: 6
@@ -75,7 +121,9 @@ done:
       Different keys can have the same meaning: full_name maps to foaf:name, and x-oold-context adds
       schema:name as an exact match. That is why the Employee node shows its name like a Person node.
     - >-
-      The FOAF link points the other way: foaf:member goes from the Organisation to the Employee. Its
-      close match schema:worksFor goes from the Employee to the Organisation.
+      `employed_at` is a [reverse property](https://www.w3.org/TR/json-ld11/#reverse-properties): the
+      context maps it with `@reverse` to foaf:member. The key is in the Employee document, but the
+      triple points the other way, from the Organisation to the Employee. Its close match
+      schema:worksFor goes from the Employee to the Organisation.
   observe: Each change in the graph changes the matching document on the left. Undo and Reset are at the top.
   control: []

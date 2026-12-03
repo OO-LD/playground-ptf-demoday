@@ -256,3 +256,15 @@ def test_splitter_ratio_sets_the_flex_of_the_two_sections():
     assert Splitter().ratio == DEFAULT_RATIO == 0.5
     assert section_css(0.5) == ":host { flex: 0.5 1 0; min-width: 480px; }"
     assert section_css(1 - 0.7) == ":host { flex: 0.3 1 0; min-width: 480px; }"
+
+
+def test_snippet_note_is_html_with_links_that_open_in_a_new_tab():
+    import panel as pn
+
+    for snippet_id, label, url in (
+        ("context", "JSON-LD", "https://json-ld.org/"),
+        ("json_schema", "JSON Schema", "https://json-schema.org/"),
+    ):
+        note = SnippetCard(snippet_id, lambda _: None).card[2]
+        assert isinstance(note, pn.pane.HTML)
+        assert f'<a href="{url}" target="_blank" rel="noopener noreferrer">{label}</a>' in note.object

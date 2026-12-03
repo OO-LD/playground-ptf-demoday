@@ -24,7 +24,15 @@ def expect_no_highlight(pg, fragment: str) -> None:
     assert pg.page.locator(".pl-next", has_text=fragment).count() == 0
 
 
-def test_guide_shows_step_1_initially(pg):
+def test_guide_shows_the_primer_initially_and_step_1_after_next(pg):
+    wait_heading(pg, "Step 0 (optional): Before you start")
+    assert pg.page.locator("#pl-guide details").count() == 5
+    assert pg.page.locator("#pl-guide details[open]").count() == 0
+    pg.click(">")
+    wait_heading(pg, "Step 1 of 6: Insert the schema reference")
+    pg.click("<")
+    wait_heading(pg, "Step 0 (optional): Before you start")
+    pg.click(">")
     wait_heading(pg, "Step 1 of 6: Insert the schema reference")
     text = pg.page.locator("#pl-guide").inner_text()
     assert "What to do:" in text and "What you will see:" in text
@@ -38,6 +46,9 @@ def test_guide_advances_after_each_step_and_goes_back_after_undo(pg):
     wait_highlight(pg, SCHEMA_SNIPPET)
     expect_no_highlight(pg, CONTEXT_SNIPPET)
     pg.copy_insert(SCHEMA_SNIPPET)
+    wait_heading(pg, "Step 2 of 6: Add a JSON Schema")
+    pg.page.locator("#pl-guide .pl-task[data-state=done]").first.wait_for()
+    pg.fix_age()
     wait_heading(pg, "Step 3 of 6: Add a JSON-LD context")
     assert "alice" in pg.page.locator("#pl-guide").inner_text()
     wait_highlight(pg, CONTEXT_SNIPPET)
@@ -68,7 +79,7 @@ def test_guide_advances_after_each_step_and_goes_back_after_undo(pg):
     pg.click("Undo")
     wait_heading(pg, "Step 4 of 6: Add a second node")
     pg.click("Reset")
-    wait_heading(pg, "Step 1 of 6: Insert the schema reference")
+    wait_heading(pg, "Step 0 (optional): Before you start")
     wait_highlight(pg, "Insert schema reference")
 
 
