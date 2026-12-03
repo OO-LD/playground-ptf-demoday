@@ -17,7 +17,10 @@ def test_json_schema_snippet(pg):
     assert blocks and all(color == GREEN for color, _, _ in blocks)
     # "Insert snippet to schema" collapses the snippet card
     expect(pg.card(SCHEMA_SNIPPET).get_by_role("button", name="Insert snippet to schema")).to_be_hidden()
-    pg.wait_validation(PERSON_INSTANCE, r"^✅")
+    # the string "32" is not a number
+    message = pg.wait_validation(PERSON_INSTANCE, r"^❌ Schema error")
+    assert "(age)" in message, message
+    pg.fix_age()
 
     # name: Alice -> name: 42
     pg.card(PERSON_INSTANCE).locator(".view-line span", has_text=re.compile(r"^Alice$")).first.dblclick()

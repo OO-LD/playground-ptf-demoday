@@ -1,9 +1,9 @@
 # Fixed notes shown below the snippets.
 context: >-
-  A JSON-LD context maps the keys of a document to IRIs of a shared vocabulary.
+  A [JSON-LD](https://json-ld.org/) context maps the keys of a document to IRIs of a shared vocabulary.
   Here the vocabulary is schema.org, so "name" means https://schema.org/name
   for every system that reads the data.
 json_schema: >-
-  A JSON Schema describes the structure of a document: which properties exist,
+  A [JSON Schema](https://json-schema.org/) describes the structure of a document: which properties exist,
   their types, and which ones are required. A validator then checks the
   documents against it.

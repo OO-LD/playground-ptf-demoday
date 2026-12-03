@@ -18,6 +18,8 @@ STEP_JSON_SCHEMA = "json_schema"
 STEP_SECOND_NODE = "second_node"
 STEP_LINK_BOTH = "link_both"
 STEP_ADD_MORE = "add_more"
+# Marker for the age exercise of step 2. Sticky: set once the Person instance is valid against the Person schema.
+STEP_AGE_FIXED = "age_fixed"
 
 EDITOR_DOC_IDS = data.DOC_IDS
 

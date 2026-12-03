@@ -52,6 +52,7 @@ class Controller:
     # state changes
 
     def _commit(self, new: PlaygroundState) -> None:
+        new = actions.with_age_fixed(new)
         if new == self.state:
             return
         self.history.push(self.state)

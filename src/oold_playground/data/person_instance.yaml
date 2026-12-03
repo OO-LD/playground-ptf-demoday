@@ -1,3 +1,4 @@
 id: https://example.org/person/alice
 name: Alice
 email: alice@example.org
+age: '32'

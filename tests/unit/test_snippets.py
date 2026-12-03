@@ -94,9 +94,9 @@ def test_link_instance_appended_blue():
 
 def test_existing_block_moves_down_when_line_inserted_above():
     text, blocks = run(data.document_text("person_instance"), "link_instance")
-    assert blocks == [(4, 4, BLUE)]
+    assert blocks == [(5, 5, BLUE)]
     text, blocks = run(text, "schema_reference", blocks)
-    assert blocks == [(1, 1, BLUE), (5, 5, BLUE)]
+    assert blocks == [(1, 1, BLUE), (6, 6, BLUE)]
 
 
 def test_json_format_insert():

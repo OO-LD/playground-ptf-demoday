@@ -150,7 +150,7 @@ class Playground:
         dx, dy = b[0] - a[0], b[1] - a[1]
         length = max((dx * dx + dy * dy) ** 0.5, 1.0)
         nx, ny = -dy / length, dx / length
-        offsets = sorted(range(-48, 49, 6), key=abs)
+        offsets = sorted(range(-96, 97, 6), key=abs)
         item = self.page.get_by_text(menu_item, exact=True)
         for t in (0.5, 0.4, 0.6, 0.3, 0.7):
             for offset in offsets:
@@ -258,6 +258,12 @@ class Playground:
             "editors": {t: (self.text(t), self.blocks(t)) for t in titles if self.card_shown(t)},
         }
 
+    def fix_age(self) -> None:
+        """Remove the quotes around the age in the Person instance (the exercise of step 2)."""
+        self.set_text(PERSON_INSTANCE, self.text(PERSON_INSTANCE).replace("age: '32'", "age: 32"))
+        self.wait_text(PERSON_INSTANCE, lambda t: "age: 32" in t)
+        self.wait_validation(PERSON_INSTANCE, r"^✅")
+
     def run_steps(self, upto: int) -> None:
         """Steps 1 to 5 of the walkthrough (SPEC 6; step 6 is the "Add more ..." click), as far as `upto`: 1 schema reference, 2 JSON Schema
         snippet, 3 context snippet, 4 second node, 5 "Link both"."""
@@ -266,6 +272,7 @@ class Playground:
         if upto >= 2:
             self.copy_insert(SCHEMA_SNIPPET)
             self.wait_text(PERSON_SCHEMA, lambda t: "properties" in t)
+            self.fix_age()
         if upto >= 3:
             self.copy_insert(CONTEXT_SNIPPET)
             self.wait_text(PERSON_SCHEMA, lambda t: "@context" in t)

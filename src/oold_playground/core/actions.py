@@ -19,10 +19,11 @@ Choices:
 """
 
 from .. import data
-from . import documents, graph_model, snippets
+from . import documents, graph_model, snippets, validation
 from .guide import add_more_tasks
 from .state import (
     STEP_ADD_MORE,
+    STEP_AGE_FIXED,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -42,6 +43,23 @@ def _with_step(old: PlaygroundState, new: PlaygroundState, step: str) -> Playgro
     if step in new.completed_steps and new == old:
         return old
     return new.evolve(completed_steps=new.completed_steps | {step}, graph_message=None)
+
+
+def with_age_fixed(state: PlaygroundState) -> PlaygroundState:
+    """Record STEP_AGE_FIXED (sticky) when the JSON Schema snippet is inserted and the Person instance
+    is valid against the Person schema. The schema is the Person schema document itself, not the
+    `$schema` of the instance, so that the check does not depend on step 1. The controller calls this
+    after every action, so that edits from the editors and the graph count too."""
+    if STEP_AGE_FIXED in state.completed_steps or STEP_JSON_SCHEMA not in state.completed_steps:
+        return state
+    try:
+        schema = documents.parse(state.text("person_schema"), state.fmt("person_schema"))
+    except documents.DocumentError:
+        return state
+    result = validation.validate(state.text("person_instance"), state.fmt("person_instance"), schema)
+    if result.kind != validation.VALID:
+        return state
+    return state.evolve(completed_steps=state.completed_steps | {STEP_AGE_FIXED})
 
 
 def _expand(state: PlaygroundState, *doc_ids: str) -> PlaygroundState:

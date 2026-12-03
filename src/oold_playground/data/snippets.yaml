@@ -41,6 +41,8 @@
       email:
         type: string
         format: email
+      age:
+        type: number
   place: ['$schema', '$id', '@context', title, type, required, properties]
 
 - id: link_context

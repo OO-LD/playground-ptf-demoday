@@ -9,6 +9,7 @@ from oold_playground.controller import Controller
 from oold_playground.core import guide
 from oold_playground.core.state import (
     STEP_ADD_MORE,
+    STEP_AGE_FIXED,
     STEP_CONTEXT,
     STEP_JSON_SCHEMA,
     STEP_LINK_BOTH,
@@ -31,7 +32,15 @@ EXPECTED = {
 
 
 def state_with(*steps):
+    """State with the steps completed. Step 2 comes with the fixed age, as the guide needs both."""
+    if STEP_JSON_SCHEMA in steps:
+        steps += (STEP_AGE_FIXED,)
     return initial_state().evolve(completed_steps=frozenset(steps))
+
+
+def fix_age(app):
+    text = app.state.text("person_instance").replace("age: '32'", "age: 32")
+    app.on_edit("person_instance", text, app.state.blocks("person_instance"))
 
 
 def combinations():
@@ -108,6 +117,12 @@ def test_completed_step_numbers():
     assert guide.completed_step_numbers(state_with(STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA)) == {1, 2}
     assert guide.completed_step_numbers(state_with(STEP_SECOND_NODE)) == {4}
     assert guide.completed_step_numbers(state_with(*ORDER)) == {1, 2, 3, 4, 5, 6}
+    # step 2 needs the snippet and the fixed age
+    snippet_only = initial_state().evolve(completed_steps=frozenset({STEP_JSON_SCHEMA}))
+    age_only = initial_state().evolve(completed_steps=frozenset({STEP_AGE_FIXED}))
+    assert guide.completed_step_numbers(snippet_only) == frozenset()
+    assert guide.completed_step_numbers(age_only) == frozenset()
+    assert guide.next_key(snippet_only.evolve(completed_steps=snippet_only.completed_steps | {STEP_SCHEMA_REFERENCE})) == STEP_JSON_SCHEMA
 
 
 def test_texts_use_no_em_or_en_dash():
@@ -142,7 +157,7 @@ def highlighted(app):
 
 def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset():
     app = Controller()
-    assert "Step 1 of 6" in app.page.guide.pane.object
+    assert "Step 0 (optional)" in app.page.guide.pane.object
     assert highlighted(app) == ["schema_reference"]
     assert "pl-check" not in app.page._badge_schema_reference.object
     press(app.page.schema_reference)
@@ -151,6 +166,8 @@ def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset(
     assert "pl-check" in app.page._badge_schema_reference.object
     press(app.snippet_cards["json_schema"].button)
     assert "pl-check" in app.snippet_cards["json_schema"].header.object
+    assert "Step 2 of 6" in app.page.guide.pane.object and highlighted(app) == ["json_schema"]
+    fix_age(app)
     assert "Step 3 of 6" in app.page.guide.pane.object and highlighted(app) == ["context"]
     press(app.snippet_cards["context"].button)
     assert "Step 4 of 6: Add a second node" in app.page.guide.pane.object
@@ -185,7 +202,7 @@ def test_controller_guide_highlight_and_check_marks_follow_steps_undo_and_reset(
     assert "Step 5 of 6: Link both" in app.page.guide.pane.object and highlighted(app) == ["link_both"]
     assert "pl-check" not in app.page._badge_link_both.object
     app.reset()
-    assert "Step 1 of 6" in app.page.guide.pane.object and highlighted(app) == ["schema_reference"]
+    assert "Step 0 (optional)" in app.page.guide.pane.object and highlighted(app) == ["schema_reference"]
 
 
 def walkthrough_states():
@@ -196,7 +213,11 @@ def walkthrough_states():
         actions.insert_schema_reference, actions.insert_context, actions.insert_json_schema,
         actions.add_second_node, actions.link_both,
     ):
-        states.append(action(states[-1]))
+        new = action(states[-1])
+        if action is actions.insert_json_schema:  # the age exercise, as the controller does it
+            text = new.text("person_instance").replace("age: '32'", "age: 32")
+            new = actions.with_age_fixed(actions.edit_text(new, "person_instance", text, new.blocks("person_instance")))
+        states.append(new)
     return states
 
 
@@ -265,8 +286,8 @@ def test_browse_reaches_the_done_card_and_stops_at_the_ends():
     panel.render(initial_state())
     assert panel.previous.disabled and not panel.next.disabled
     panel.browse(-1)
-    assert "Step 1 of 6" in panel.pane.object
-    for _ in range(5):
+    assert 'data-key="primer"' in panel.pane.object
+    for _ in range(6):
         panel.browse(1)
     assert "Step 6 of 6" in panel.pane.object and not panel.next.disabled
     panel.browse(1)
@@ -306,10 +327,183 @@ def test_a_new_state_shows_the_current_card_again():
 
     panel = GuidePanel()
     panel.render(initial_state())
-    panel.browse(1)
-    panel.browse(1)
+    for _ in range(3):
+        panel.browse(1)
     assert "Step 3 of 6" in panel.pane.object
     panel.render(initial_state())  # same state, browsing stays
     assert "Step 3 of 6" in panel.pane.object
     panel.render(state_with(STEP_SCHEMA_REFERENCE))
     assert "Step 2 of 6" in panel.pane.object and not panel.previous.disabled
+
+def primer_html():
+    return guide_html(initial_state(), guide.PRIMER)
+
+
+def test_primer_card_has_five_closed_sections_with_use_cases_first():
+    import re
+
+    current = guide.guide_for(initial_state(), guide.PRIMER)
+    assert current.heading == "Step 0 (optional): Before you start" and current.controls == ()
+    assert [title for title, _ in current.sections][0] == "Use cases" and len(current.sections) == 5
+    html = primer_html()
+    assert html.count("<details>") == 5 and "<details open" not in html
+    assert re.search(r"<details><summary>Use cases</summary><ul[^>]*><li>Industry:", html)
+    assert 'data-key="primer"' in html and 'data-step="' in html
+    assert "What you will see" not in html and "What to do" not in html
+    assert html.count("<span") == 7  # badges for steps 0 to 6
+    assert ">0</span>" in html and "#ff6a00" not in html  # step 0 gray, no orange badge on the primer
+    step_1 = guide_html(initial_state(), STEP_SCHEMA_REFERENCE)
+    assert step_1.count("#ff6a00") == 1 and ">0</span>" in step_1  # step 1 orange, step 0 still gray
+
+
+def test_primer_renders_backtick_pairs_as_code_and_escapes_html():
+    from oold_playground.ui.rich_text import rich_text
+
+    assert rich_text("use `type` and `$ref`") == "use <code>type</code> and <code>$ref</code>"
+    assert rich_text("a < b & `x<y`") == "a &lt; b &amp; <code>x&lt;y</code>"
+    assert rich_text("one ` only") == "one ` only"
+    assert rich_text("`a` and one ` left") == "<code>a</code> and one ` left"
+    assert "<code>type</code>" in primer_html()
+
+
+def test_other_cards_render_plain_texts_without_code():
+    from oold_playground.ui import guide_panel
+
+    assert "<code>" not in guide_html(initial_state()) and "<code>" not in guide_html(initial_state(), guide.DONE)
+    assert guide.PRIMER not in guide.WALKTHROUGH and guide.next_key(initial_state()) == STEP_SCHEMA_REFERENCE
+    assert guide.CARD_ORDER[0] == guide.PRIMER and guide.STEP_COUNT == 6
+    assert guide_panel.guide_html is guide_html
+
+
+def test_panel_starts_on_the_primer_and_browses_to_step_1_and_back():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(initial_state())
+    assert 'data-key="primer"' in panel.pane.object and panel.previous.disabled and not panel.next.disabled
+    panel.browse(1)
+    assert "Step 1 of 6" in panel.pane.object and not panel.previous.disabled
+    panel.browse(-1)
+    assert 'data-key="primer"' in panel.pane.object and panel.previous.disabled
+    # the visitor left the primer once, so a new render of the initial state shows step 1
+    panel.browse(1)
+    panel.render(initial_state().evolve(graph_message="x"))
+    assert "Step 1 of 6" in panel.pane.object
+
+
+def test_completing_step_1_shows_step_2_without_browsing():
+    from oold_playground.ui.guide_panel import GuidePanel
+
+    panel = GuidePanel()
+    panel.render(initial_state())
+    assert 'data-key="primer"' in panel.pane.object
+    panel.render(state_with(STEP_SCHEMA_REFERENCE))
+    assert "Step 2 of 6" in panel.pane.object
+
+
+def test_step_2_tasks_check_independently():
+    snippet_only = initial_state().evolve(completed_steps=frozenset({STEP_SCHEMA_REFERENCE, STEP_JSON_SCHEMA}))
+    current = guide.guide_for(snippet_only)
+    assert current.key == STEP_JSON_SCHEMA
+    assert tuple(current.tasks) == (
+        ("Insert the JSON Schema snippet.", True),
+        ("Remove the quotes around the age value 32 in the Person instance.", False),
+    )
+    age_only = initial_state().evolve(completed_steps=frozenset({STEP_SCHEMA_REFERENCE, STEP_AGE_FIXED}))
+    assert [d for _, d in guide.guide_for(age_only, STEP_JSON_SCHEMA).tasks] == [False, True]
+    html = guide_html(snippet_only)
+    assert html.count('data-state="done"') == 1 and html.count('data-state="open"') == 1
+
+
+def test_step_2_is_complete_only_after_the_age_is_fixed_in_the_editor():
+    app = Controller()
+    press(app.page.schema_reference)
+    press(app.snippet_cards["json_schema"].button)
+    assert STEP_JSON_SCHEMA in app.state.completed_steps and STEP_AGE_FIXED not in app.state.completed_steps
+    assert guide.next_key(app.state) == STEP_JSON_SCHEMA and 2 not in guide.completed_step_numbers(app.state)
+    assert "Schema error" in app.editor_cards["person_instance"].validation_line.object
+    fix_age(app)
+    assert STEP_AGE_FIXED in app.state.completed_steps and 2 in guide.completed_step_numbers(app.state)
+    assert guide.next_key(app.state) == STEP_CONTEXT
+    # sticky: breaking the instance again keeps the marker
+    app.on_edit("person_instance", "id: x\nage: '32'\n", ())
+    assert STEP_AGE_FIXED in app.state.completed_steps and guide.next_key(app.state) == STEP_CONTEXT
+
+
+def test_fixing_the_age_before_the_snippet_completes_step_2_on_insert():
+    app = Controller()
+    press(app.page.schema_reference)
+    fix_age(app)
+    assert STEP_AGE_FIXED not in app.state.completed_steps  # no schema with a number type yet
+    press(app.snippet_cards["json_schema"].button)
+    assert {STEP_JSON_SCHEMA, STEP_AGE_FIXED} <= app.state.completed_steps
+    assert guide.next_key(app.state) == STEP_CONTEXT
+
+
+def test_age_check_uses_the_schema_document_not_the_schema_key():
+    app = Controller()  # step 1 is not done, the instance has no $schema
+    press(app.snippet_cards["json_schema"].button)
+    assert STEP_AGE_FIXED not in app.state.completed_steps
+    fix_age(app)
+    assert STEP_AGE_FIXED in app.state.completed_steps and STEP_SCHEMA_REFERENCE not in app.state.completed_steps
+
+
+def test_undo_restores_the_state_without_the_age_marker():
+    app = Controller()
+    press(app.snippet_cards["json_schema"].button)
+    fix_age(app)
+    assert STEP_AGE_FIXED in app.state.completed_steps
+    app.undo()
+    assert STEP_AGE_FIXED not in app.state.completed_steps and STEP_JSON_SCHEMA in app.state.completed_steps
+
+
+def test_rich_text_link_opens_in_new_tab():
+    from oold_playground.ui.rich_text import rich_text
+
+    assert rich_text("see [JSON](https://www.json.org/json-en.html) now") == (
+        'see <a href="https://www.json.org/json-en.html" target="_blank" rel="noopener noreferrer">JSON</a> now'
+    )
+    assert rich_text("[a](http://x.org/p)") == '<a href="http://x.org/p" target="_blank" rel="noopener noreferrer">a</a>'
+
+
+def test_rich_text_escapes_label_and_url_attribute():
+    from oold_playground.ui.rich_text import rich_text
+
+    out = rich_text('[<b>&](https://x.org/a"onmouseover="y)')
+    assert "<b>" not in out and 'href="https://x.org/a&quot;onmouseover=&quot;y"' in out
+    assert ">&lt;b&gt;&amp;</a>" in out and '"onmouseover="' not in out
+
+
+def test_rich_text_keeps_other_links_and_unmatched_brackets_literal():
+    from oold_playground.ui.rich_text import rich_text
+
+    assert "<a" not in rich_text("[x](javascript:alert(1))") and "<a" not in rich_text("[x](ftp://a.org/f)")
+    assert rich_text("[x](javascript:alert(1))") == "[x](javascript:alert(1))"
+    assert rich_text("[open (https://x.org)") == "[open (https://x.org)"
+    assert rich_text("[a](https://x.org") == "[a](https://x.org"
+
+
+def test_rich_text_code_inside_a_link_label():
+    from oold_playground.ui.rich_text import rich_text
+
+    out = rich_text("[`@id`](https://www.w3.org/ns/json-ld.html#id)")
+    assert out == (
+        '<a href="https://www.w3.org/ns/json-ld.html#id" target="_blank" rel="noopener noreferrer"><code>@id</code></a>'
+    )
+
+
+def test_guide_card_links_open_in_new_tab():
+    html = guide_html(initial_state(), STEP_SECOND_NODE)
+    assert 'target="_blank" rel="noopener noreferrer">JSON</a> document' in html
+    assert 'href="https://www.w3.org/ns/json-ld.html#id"' in html
+
+
+def test_primer_triple_item_starts_with_semantic_triple_link():
+    items = [item for _, items in guide.guide_for(initial_state(), guide.PRIMER).sections for item in items]
+    triple = [item for item in items if "is one statement of subject" in item]
+    assert len(triple) == 1
+    html = primer_html()
+    assert (
+        '<li>A <a href="https://www.w3.org/TR/rdf11-primer/#section-triple" target="_blank" '
+        'rel="noopener noreferrer">semantic triple</a> is one statement of subject, predicate (property) and object.'
+    ) in html

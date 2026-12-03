@@ -19,6 +19,8 @@ def press(button):
 def run_steps(app):
     press(app.page.schema_reference)
     press(app.snippet_cards["json_schema"].button)
+    text = app.state.text("person_instance").replace("age: '32'", "age: 32")
+    app.on_edit("person_instance", text, app.state.blocks("person_instance"))
     press(app.snippet_cards["context"].button)
     press(app.page.second_node)
     press(app.page.link_both)
@@ -39,7 +41,7 @@ def test_steps_and_undo_back_to_initial(app):
     assert app.graph.summary.object == "Graph: 4 nodes, 3 edges"
     assert app.page.organisation_column.visible is True
     assert app.page.link_both.disabled is False and not app.page.add_person.disabled
-    for _ in range(5):
+    for _ in range(6):
         press(app.page.undo)
     assert app.state == initial_state()
     assert app.page.undo.disabled is True

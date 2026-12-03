@@ -28,6 +28,7 @@ def steps_1_to_4():
     s = snippet_step(s, "person_instance", "schema_reference")
     s = snippet_step(s, "person_schema", "context")
     s = snippet_step(s, "person_schema", "json_schema")
+    s = s.with_document("person_instance", s.text("person_instance").replace("age: '32'", "age: 32"))
     s = s.evolve(visible_editors=s.visible_editors + ("organisation_instance", "organisation_schema"))
     for doc_id, sid in (
         ("person_schema", "link_context"),
